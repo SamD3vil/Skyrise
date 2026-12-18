@@ -26,3 +26,4 @@ History only. Do not read this to learn the current design; the topic files hold
 - *2026-12-17*: Ending a run early counts as completing it for Devotion. The run screen shows projected Souls.
 - *2026-12-16*: Art direction approved (§7b): painterly Hades-like style, final god accent colors, portrait spec and paths, and the World Ender's look.
 - *2026-12-18*: Docs cleanup against the code: XP cost growth is ×1.45 (stale ×1.3 and the old playtest note removed), the nav has four tabs (Upgrades added), pact rank requirements are the specific milestone lists in code (rank 2: First pact + Complete a run; rank 3: Deepen the pact + Complete 3 runs), and Aoqaa's timer bonus is +30/+60/+90 s (code fixed).
+- *2026-12-18*: Upgrade rework (§4): about 15 cards per god on that god’s own stats, no repeated same-stat cards inside a god, stronger top tiers. Replaced the placeholder XP and Bone boons.

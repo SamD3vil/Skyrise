@@ -6,7 +6,7 @@ import { followerCount, unitCost, bulkCost, maxAffordable, riteDef } from '../co
 import { iconHtml } from './icons.js';
 import { attachTooltip } from './tooltip.js';
 import { floatText } from './floatText.js';
-import { fmt, num, pct, resName, setHtml } from './shared.js';
+import { fmt, num, pct, resName } from './shared.js';
 import { describeStat } from '../core/modifiers.js';
 import { STATS } from '../data/stats.js';
 
@@ -31,9 +31,32 @@ function effectText(ref, id) {
   return `1 gamble per ${num(1 / rate)} s each, 1 Bone per gamble · total ${num(rate * followerCount(s, id))}/s`;
 }
 
-/** "have / cost" with the resource icon; dimmed when you cannot afford it. @param {number} have @param {number} cost @param {string} resource */
-function costLine(have, cost, resource) {
-  return `<span class="cost${have < cost ? ' short' : ''}">${fmt(have)} / ${fmt(cost)} ${iconHtml(resource, resName(resource))}</span>`;
+/** @typedef {{ label: HTMLElement, cost: HTMLElement, have: HTMLElement, need: HTMLElement }} BuyParts */
+/** @type {WeakMap<HTMLElement, BuyParts>} */
+const buyParts = new WeakMap();
+
+/**
+ * Paints a buy button: its label and "have / cost" with the resource icon (dimmed when unaffordable).
+ * Only text is updated after the first build. Rebuilding the HTML every tick would replace the icon
+ * under the cursor, and a click on a removed element never fires.
+ * @param {HTMLButtonElement} b @param {string} resource @param {string} label @param {number} have @param {number} cost
+ */
+function paintBuy(b, resource, label, have, cost) {
+  let p = buyParts.get(b);
+  if (!p || !b.contains(p.cost)) {
+    b.innerHTML = `<span data-label></span><span class="cost"><span data-have></span> / <span data-need></span> ${iconHtml(resource, resName(resource))}</span>`;
+    p = {
+      label: /** @type {HTMLElement} */ (b.querySelector('[data-label]')),
+      cost: /** @type {HTMLElement} */ (b.querySelector('.cost')),
+      have: /** @type {HTMLElement} */ (b.querySelector('[data-have]')),
+      need: /** @type {HTMLElement} */ (b.querySelector('[data-need]')),
+    };
+    buyParts.set(b, p);
+  }
+  p.label.textContent = label;
+  p.have.textContent = fmt(have);
+  p.need.textContent = fmt(cost);
+  p.cost.classList.toggle('short', have < cost);
 }
 
 /** @param {HTMLElement} root @param {Ref} ref */
@@ -89,9 +112,9 @@ export function createCongregationTab(root, ref) {
       r.owned.textContent = `×${owned}`;
       r.effect.textContent = effectText(ref, f.id);
       const max = maxAffordable(f, owned, have);
-      setHtml(r.buttons['1'], `Buy ×1${costLine(have, bulkCost(f, owned, 1), f.resource)}`);
-      setHtml(r.buttons['10'], `Buy ×10${costLine(have, bulkCost(f, owned, 10), f.resource)}`);
-      setHtml(r.buttons.max, `Max${max > 0 ? ` (${max})` : ''}${costLine(have, bulkCost(f, owned, Math.max(1, max)), f.resource)}`);
+      paintBuy(r.buttons['1'], f.resource, 'Buy ×1', have, bulkCost(f, owned, 1));
+      paintBuy(r.buttons['10'], f.resource, 'Buy ×10', have, bulkCost(f, owned, 10));
+      paintBuy(r.buttons.max, f.resource, `Max${max > 0 ? ` (${max})` : ''}`, have, bulkCost(f, owned, Math.max(1, max)));
       r.buttons['1'].disabled = have < unitCost(f, owned);
       r.buttons['10'].disabled = have < bulkCost(f, owned, 10);
       r.buttons.max.disabled = max < 1;
@@ -105,7 +128,11 @@ export function createCongregationTab(root, ref) {
       const req = riteDef(rite.id).requires;
       const reqText = req ? `Requires ${req.count} ${FOLLOWERS.find((f) => f.id === req.follower)?.name}s (${Math.min(req.count, followerCount(s, req.follower))}/${req.count})` : '';
       r.req.textContent = st.owned ? '' : reqText;
-      setHtml(r.button, st.owned ? 'Owned ✓' : `Buy${costLine(s.run.resources[rite.resource], rite.cost, rite.resource)}`);
+      if (st.owned) {
+        if (r.button.textContent !== 'Owned ✓') r.button.textContent = 'Owned ✓';
+      } else {
+        paintBuy(r.button, rite.resource, 'Buy', s.run.resources[rite.resource], rite.cost);
+      }
       r.button.disabled = !st.canBuy;
     }
     const noFollowers = Object.keys(followerRows).length === 0;

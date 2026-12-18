@@ -42,3 +42,8 @@
 - The proposed 40 / ×1.5 gave a first level-up at about 9 s and gaps that were too short early. The current base 65 / growth 1.45 gives run 1 7-8 level-ups, the first at 12.7-16 s, early gaps of 15-21 s.
 - The 10-minute run lands 10-11 level-ups, with the last gaps (about 110-145 s) longer than the 60-90 s target, because the model player's income stops growing. One geometric pair can't fix both ends; eased growth at higher levels would. **Not added, waiting for a decision.**
 - Try values with `npm run sim -- --base=N --growth=X` (`--diggers=N` sets how many Diggers the model buys). The assumptions are in the `scripts/sim.js` header.
+
+## Upgrade design
+- **new** Upgrade rework (2026-12-18): about 15 cards per god, each god on its own stats, no two cards of one god with the same (stat, kind) set (`tests/upgrades.test.js`). The "3 placeholder XP/Bone boons per god" in §4 are replaced. Cross-god overlap is allowed on purpose, to pad the pool.
+- **new** Tuning: stat = base × mults + adds, so a ×N card only multiplies the base, not other cards’ adds. Pacing check after the rework: tutorial 6-8 level-ups, 10-minute run 9-10 (was 9-11; the sim player does not value Ember or Whispers, so those gods’ cards are untested by it).
+- **new** Cataclysmic Fate Unspooled gives +60% hit; the odds clamp (`shimmerOdds`) caps hit at 1 minus crit, which is what makes "never miss" work.

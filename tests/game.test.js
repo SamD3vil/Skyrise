@@ -104,7 +104,7 @@ describe('debug offer', () => {
     expect(s.run.offer.every((id) => UPGRADES.find((u) => u.id === id).god === 'unaligned')).toBe(true);
     s.run.offer = null;
     expect(debugOffer(s, 'godly')).toBe(true);
-    expect(s.run.offer).toHaveLength(1);
+    expect(s.run.offer).toHaveLength(3);
   });
   it('with a pact it uses that god\u2019s cards', () => {
     const s = withPact();
@@ -115,7 +115,7 @@ describe('debug offer', () => {
   it('opens a pick of the chosen rarity, or one of each', () => {
     const s = withPact();
     expect(debugOffer(s, 'godly')).toBe(true);
-    expect(s.run.offer.map((id) => UPGRADES.find((u) => u.id === id).rarity)).toEqual(['godly']);
+    expect(s.run.offer.map((id) => UPGRADES.find((u) => u.id === id).rarity)).toEqual(['godly', 'godly']);
     expect(isPaused(s)).toBe(true);
     expect(debugOffer(s, 'mortal')).toBe(false); // a screen is already open
     pickUpgrade(s, s.run.offer[0]);
@@ -204,7 +204,7 @@ describe('offers: repeatable Mortal tier, unique higher tiers', () => {
     for (const u of UPGRADES.filter((x) => x.rarity === 'mortal')) s.run.upgrades[u.id] = 50;
     const seen = new Set(offers(s, 100).flat());
     expect(seen.has('nimble_fingers')).toBe(true);
-    expect(seen.has('silver_tongue')).toBe(true);
+    expect(seen.has('rigged_table')).toBe(true);
   });
   it('higher tiers leave the pool once taken (or at their own max)', () => {
     const s = withPact();
@@ -272,14 +272,14 @@ describe('offers: repeatable Mortal tier, unique higher tiers', () => {
   });
   it('picking a Mortal card repeatedly stacks it through the modifier pipeline', () => {
     const s = withPact();
-    const xp0 = stat(s, 'xpGain').value;
+    const rate0 = stat(s, 'autoGambleRate').value;
     for (let i = 0; i < 6; i++) {
-      s.run.offer = ['loose_change', 'marked_card', 'silver_tongue'];
+      s.run.offer = ['loose_change', 'marked_card', 'rigged_table'];
       s.run.pendingPicks = 1;
-      pickUpgrade(s, 'silver_tongue');
+      pickUpgrade(s, 'rigged_table');
     }
-    expect(s.run.upgrades.silver_tongue).toBe(6);
-    expect(stat(s, 'xpGain').value).toBeCloseTo(xp0 * Math.pow(1.03, 6));
+    expect(s.run.upgrades.rigged_table).toBe(6);
+    expect(stat(s, 'autoGambleRate').value).toBeCloseTo(rate0 * Math.pow(1.05, 6));
   });
 });
 

@@ -29,10 +29,13 @@ A 30-minute run has 25–30 level-ups, more than the unique upgrades of two pact
 - ✅ **Each god has repeatable Mortal boons**: small, tagged with that god, **no stack limit**. They are ordinary Mortal cards in the draw, not a fallback.
 - ✅ **"Unaligned" boons appear only if you have made no pact.** (Mortal rarity, no god, no stack limit, the tag says "Unaligned".)
 - 🔮 Deliberately playing **without any pact** (declining every offer) could become a build or challenge. It is **not implemented**, so for now the Unaligned boons are not reachable in play.
-  - Placeholder boons: **3 small boons per god**, themed to that god and using existing stats, so even a run with one pact can fill 3 cards. Suggested effects: Sekmeth (+1% Shimmer hit chance, +0.5% Shimmer crit chance, ×1.03 XP gain), Vyzemir (×1.05 Bone per click, +0.5 Bone per click, ×1.03 XP gain), Garrak Ogul (×1.05 XP gain, ×1.03 XP gain, ×1.03 Bone per click), Aoqaa (+5 s doom timer, ×1.03 XP gain, +0.5% Shimmer hit chance). Names are free to choose, in each god's tone.
-  - Unaligned placeholders (kept for the no-pact case): Scraps of Favor (×1.05 XP gain), Steady Hands (×1.05 Bone per click), Fortune's Crumbs (+1% Shimmer hit chance).
+  - ✅ **Each god has about 15 cards** (5 Mortal, 4 Enlightened, 3 Mythic, 2 Godly, 1 Cataclysmic), built around that god’s own stats: Sekmeth (Shimmer odds, crit size, auto-gamblers), Vyzemir (Bone per click, Diggers), Garrak Ogul (passive Ember, Braziers, the Stoke burst), Aoqaa (Whispers, Listeners, the doom timer). Names and numbers live in `src/data/upgrades.js`.
+  - ✅ **No "same bonus, bigger number" cards.** Inside one god, no two cards share the same set of (stat, kind) pairs. Mortal cards are single-stat atoms (and may add on a stat another god also touches). Higher tiers combine stats, switch add and mult, or trade off (e.g. +crit amount for −hit chance). A little overlap between different gods is fine. XP gain is rare (a few high-tier cards, never a Mortal boon).
+  - ✅ **Power by tier:** Enlightened is about one pact rank, Mythic about ×2 on its stat, Godly about ×2.5 or two stats at once, Cataclysmic changes how the god plays (e.g. Sekmeth’s gambles can no longer miss, Garrak Ogul’s Stoke is almost always burning).
+  - 🟡 **Not built yet (need new mechanics):** Aoqaa peeking at or rerolling offers and a 4th card per pick, Sekmeth refunding Bone on a miss or shifting rarity weights, Vyzemir cheaper followers and per-Digger scaling, Garrak Ogul burning Bone for XP.
+  - Unaligned boons (kept for the no-pact case): Scraps of Favor (×1.05 XP gain), Steady Hands (×1.05 Bone per click), Fortune's Crumbs (+1% Shimmer hit chance).
   - Mortal cards stay small, so the higher tiers always feel like an event.
-- 🟡 **Content guideline:** every god needs enough distinct Mortal upgrades (at least 3, ideally 5 or more) so offers stay varied, since Mortal is about 60% of the cards.
+- ✅ **Content guideline:** every god has at least 5 distinct Mortal cards (tests require 3), so offers stay varied, since Mortal is about 60% of the cards.
 
 #### Upgrade cards show which god grants them (✅)
 Every upgrade card must indicate its god, with a **tag, a color, or both**.
