@@ -1,0 +1,412 @@
+// @ts-check
+// Game rules. Pure functions over the state object: no DOM, no clock.
+import { TICK_RATE } from './constants.js';
+import { computeStat } from './modifiers.js';
+import { applyXp } from './xp.js';
+import { rollOffer, rollGodOffer } from './offers.js';
+import { shimmerOdds, rollShimmer } from './shimmers.js';
+import { nextFloat } from './rng.js';
+import { createRun } from './state.js';
+import { STATS } from '../data/stats.js';
+import { UPGRADES } from '../data/upgrades.js';
+import { GODS } from '../data/gods.js';
+import { RESOURCES } from '../data/resources.js';
+import { DIALOGUES } from '../data/dialogue.js';
+import { awardMilestones } from './pacts.js';
+import { soulsAtTick } from './souls.js';
+import { revealEntries, riteDef } from './congregation.js';
+
+export { buyFollower, buyRite, riteStatus } from './congregation.js';
+export { deepenPact, deepenStatus, maxPactRank, devotionRank, pactRank } from './pacts.js';
+import { RARITIES, TUTORIAL_RARITIES } from '../data/rarities.js';
+import { UNALIGNED } from '../data/gods.js';
+
+/** @typedef {import('./state.js').GameState} GameState */
+
+export const MAX_PACTS = 2; // the cap from run 2 on (see maxPacts)
+export const SECOND_PACT_LEVEL = 5;
+export const INTRO_CLICKS = 3; // gather actions before Sekmeth speaks in run 1
+/** Run 1: Sekmeth introduces the first Digger this many seconds of game time in... */
+export const DIGGER_INTRO_SECONDS = 75;
+/** ...and not sooner than this many seconds after the last pick or dialogue closed. */
+export const POPUP_COOLDOWN_SECONDS = 20;
+
+/**
+ * How many pacts this run can hold, and so how many pact slots are shown.
+ * Run 1: 0 until Sekmeth is encountered (his intro opens, which sets `introDone`), then 1.
+ * Run 2 on: MAX_PACTS.
+ * @param {GameState} s
+ */
+export function maxPacts(s) {
+  if (s.run.number !== 1) return MAX_PACTS;
+  return s.run.introDone ? 1 : 0;
+}
+
+/**
+ * Gods that can be offered as pacts. Run 1 is Sekmeth only; after that all four.
+ * (Placeholder for The Pantheon meta upgrade, which does not exist yet.)
+ * @param {GameState} s
+ */
+export function availableGods(s) {
+  return s.run.number === 1 ? ['sekmeth'] : GODS.map((g) => g.id);
+}
+
+/** All active modifiers (pacts, upgrades, meta), each tagged with its source. @param {GameState} s */
+export function activeModifiers(s) {
+  /** @type {import('./modifiers.js').Modifier[]} */
+  const out = [];
+  for (const id of s.run.pacts) {
+    const god = GODS.find((g) => g.id === id);
+    // Ranks are cumulative: rank N grants the bonuses of ranks 1..N.
+    for (let rank = 1; rank <= (s.run.ranks[id] ?? 1); rank++) {
+      for (const m of god?.ranks[rank - 1]?.mods ?? []) out.push({ ...m, source: { type: 'pact', id, name: `${god?.name}, rank ${rank}` } });
+    }
+  }
+  for (const id of Object.keys(s.run.rites)) {
+    const rite = s.run.rites[id] ? riteDef(id) : undefined;
+    for (const m of rite?.mods ?? []) out.push({ ...m, source: { type: 'rite', id, name: rite?.name ?? id } });
+  }
+  for (const [id, count] of Object.entries(s.run.upgrades)) {
+    const up = UPGRADES.find((u) => u.id === id);
+    if (!up) continue;
+    for (let i = 0; i < count; i++) for (const m of up.mods) out.push({ ...m, source: { type: 'upgrade', id, name: up.name } });
+  }
+  // Meta upgrades (Souls tree) will append here once they exist.
+  return out;
+}
+
+/** @param {GameState} s @param {keyof typeof STATS} stat */
+export function stat(s, stat) {
+  return computeStat(STATS[stat].base, activeModifiers(s), stat);
+}
+
+export const durationTicks = (/** @type {GameState} */ s) => Math.round(stat(s, 'timerSeconds').value * TICK_RATE);
+export const remainingSeconds = (/** @type {GameState} */ s) => Math.max(0, (durationTicks(s) - s.run.tick) / TICK_RATE);
+
+/** Game time stops during dialogue and choice screens, and when the run is over. @param {GameState} s */
+export function isPaused(s) {
+  const r = s.run;
+  return r.ended || r.offer !== null || r.pactOffer !== null || r.dialogue !== null || r.manage !== null;
+}
+
+/** Advance game time by one tick. @param {GameState} s */
+export function tick(s) {
+  if (isPaused(s)) return;
+  s.run.tick++;
+  runAutomation(s);
+  revealEntries(s);
+  maybeDiggerIntro(s);
+  if (s.run.tick >= durationTicks(s)) endRun(s);
+}
+
+/** End the run (timer hit zero, or the player ended it early). Souls = game minutes ÷ 5, rounded down (§4). @param {GameState} s */
+export function endRun(s) {
+  if (s.run.ended) return;
+  s.run.ended = true;
+  s.run.offer = null;
+  s.run.pactOffer = null;
+  s.run.dialogue = null;
+  s.run.manage = null;
+  s.run.pendingPicks = 0;
+  s.run.soulsEarned = soulsAtTick(s.run.tick);
+  s.meta.souls += s.run.soulsEarned;
+  s.meta.runsCompleted++;
+  awardMilestones(s, 'run_end'); // complete a run, run counters (§3)
+}
+
+/** @param {GameState} s */
+export function startNewRun(s) {
+  s.run = createRun(s.meta.runsCompleted + 1);
+  advanceFlow(s); // later runs open with the first pact choice
+}
+
+/** Add a resource and award its XP (XP is never lost on spending, §2e). @param {GameState} s @param {string} id @param {number} amount */
+export function gain(s, id, amount) {
+  if (amount <= 0) return;
+  s.run.resources[id] += amount;
+  const xpEach = RESOURCES.find((r) => r.id === id)?.xp ?? 0;
+  const levels = applyXp(s.run, amount * xpEach * stat(s, 'xpGain').value);
+  if (levels) s.run.pendingPicks += levels;
+  advanceFlow(s);
+}
+
+/** @param {GameState} s @returns {number} Bones gained, or 0 if the click was ignored */
+export function clickBone(s) {
+  if (isPaused(s)) return 0;
+  const n = stat(s, 'boneClick').value;
+  s.run.clicks++;
+  gain(s, 'bone', n);
+  return n;
+}
+
+/** One Shimmers gamble: consumes 1 Bone (caller checks), rolls with the seeded RNG, gains Shimmers. @param {GameState} s */
+function rollGamble(s) {
+  s.run.resources.bone -= 1;
+  const odds = shimmerOdds(stat(s, 'shimmerHit').value, stat(s, 'shimmerCrit').value);
+  const result = rollShimmer(s.rng, odds, stat(s, 'shimmerCritAmount').value);
+  gain(s, 'shimmers', result.amount);
+  return result;
+}
+
+/** Shimmers gamble by hand. @param {GameState} s @returns {{ kind: string, amount: number } | null} */
+export function gamble(s) {
+  if (isPaused(s) || s.run.resources.bone < 1) return null;
+  s.run.clicks++;
+  const result = rollGamble(s);
+  advanceFlow(s); // a miss gains nothing but still counts as a click
+  return result;
+}
+
+/** Whispers spawn every 20 to 40 s (§2c.5). The auto-catch chance from Listeners is capped. */
+export const WHISPER_MIN_SECONDS = 20;
+export const WHISPER_MAX_SECONDS = 40;
+export const LISTENER_CAP = 0.9;
+
+/** Is this resource in play this run? Run 1 has Bone and Shimmers only (§2c.1). @param {GameState} s @param {string} id */
+export function resourceAvailable(s, id) {
+  const r = RESOURCES.find((x) => x.id === id);
+  return !!r && r.gatherable && (r.tutorial || s.run.number > 1);
+}
+
+/** Is the Stoke burst running? @param {GameState} s */
+export const stokeActive = (s) => s.run.tick < s.run.stoke.until;
+
+/** Ember per second: the passive base plus Braziers, tripled while Stoke burns (§2c.4). @param {GameState} s */
+export function emberPerSecond(s) {
+  const base = stat(s, 'emberRate').value + (s.run.followers.brazier ?? 0) * stat(s, 'brazierOutput').value;
+  return base * (stokeActive(s) ? stat(s, 'stokeMult').value : 1);
+}
+
+/** Seconds until Stoke can be used again (0 = ready). @param {GameState} s */
+export const stokeCooldownLeft = (s) => Math.max(0, (s.run.stoke.readyAt - s.run.tick) / TICK_RATE);
+
+/**
+ * Light Stoke, then a cooldown. Normally a burst of extra Ember (×3 for a few seconds). With no Ember
+ * income at all (rate <= 0) a burst would give nothing, so it gives a flat amount instead: the way
+ * into the first Brazier.
+ * @param {GameState} s @returns {{ flat: number } | null} null if it could not be used; `flat` is 0 for a burst
+ */
+export function stoke(s) {
+  if (isPaused(s) || !resourceAvailable(s, 'ember') || s.run.tick < s.run.stoke.readyAt) return null;
+  s.run.stoke.readyAt = s.run.tick + Math.round(stat(s, 'stokeCooldown').value * TICK_RATE);
+  if (emberPerSecond(s) <= 0) {
+    const flat = stat(s, 'stokeFlat').value;
+    gain(s, 'ember', flat);
+    return { flat };
+  }
+  s.run.stoke.until = s.run.tick + Math.round(stat(s, 'stokeSeconds').value * TICK_RATE);
+  return { flat: 0 };
+}
+
+/** Chance that a Listener-heard Whisper is caught for you. @param {GameState} s */
+export const listenerCatchChance = (s) => Math.min(LISTENER_CAP, (s.run.followers.listener ?? 0) * stat(s, 'listenerChance').value);
+
+/** Catch the Whisper that is showing. @param {GameState} s @returns {number} Whispers gained, or 0 if there was none */
+export function catchWhisper(s) {
+  const w = s.run.whisper;
+  if (isPaused(s) || !w.spawn || s.run.tick >= w.spawn.until) return 0;
+  w.spawn = null;
+  const n = stat(s, 'whisperGain').value;
+  gain(s, 'whispers', n);
+  return n;
+}
+
+/** Whisper spawning on its own timer, with the seeded RNG for timing and spot. @param {GameState} s */
+function runWhispers(s) {
+  const run = s.run;
+  const w = run.whisper;
+  if (w.spawn && run.tick >= w.spawn.until) w.spawn = null; // missed
+  const interval = () => Math.round((WHISPER_MIN_SECONDS + nextFloat(s.rng) * (WHISPER_MAX_SECONDS - WHISPER_MIN_SECONDS)) * TICK_RATE);
+  if (w.next === null) w.next = run.tick + interval();
+  if (run.tick < w.next) return;
+  w.next = run.tick + interval();
+  w.spawn = { until: run.tick + Math.round(stat(s, 'whisperLifetime').value * TICK_RATE), x: nextFloat(s.rng), y: nextFloat(s.rng) };
+  const chance = listenerCatchChance(s);
+  if (chance > 0 && nextFloat(s.rng) < chance) catchWhisper(s); // a Listener heard it first
+}
+
+/**
+ * Followers work once per game tick (so never while paused). Passive gains award XP like any gain.
+ * Auto-gamblers use the normal odds and the seeded RNG, and idle (keeping their progress at one
+ * gamble) while there is no Bone to spend. Ember and Whispers run from run 2 on.
+ * @param {GameState} s
+ */
+function runAutomation(s) {
+  const run = s.run;
+  if (resourceAvailable(s, 'ember')) gain(s, 'ember', emberPerSecond(s) / TICK_RATE);
+  if (resourceAvailable(s, 'whispers')) runWhispers(s);
+  const diggers = run.followers.digger ?? 0;
+  if (diggers > 0) gain(s, 'bone', (diggers * stat(s, 'diggerOutput').value) / TICK_RATE);
+  const gamblers = run.followers.autogambler ?? 0;
+  if (gamblers > 0) {
+    run.acc.gamble += (gamblers * stat(s, 'autoGambleRate').value) / TICK_RATE;
+    while (run.acc.gamble >= 1 - 1e-9) { // epsilon: 20 ticks of 0.05 must make exactly one gamble
+      if (run.resources.bone < 1) { run.acc.gamble = 1; break; }
+      run.acc.gamble = Math.max(0, run.acc.gamble - 1);
+      rollGamble(s);
+    }
+  }
+}
+
+/**
+ * Run 1: Sekmeth introduces the first Digger. Time-based (never tied to a level, early levels come
+ * fast): after DIGGER_INTRO_SECONDS of game time AND POPUP_COOLDOWN_SECONDS since the last pick or
+ * dialogue closed. Never while another screen is open (time is paused then, so it simply waits).
+ * @param {GameState} s
+ */
+function maybeDiggerIntro(s) {
+  const run = s.run;
+  if (run.number !== 1 || run.diggerIntroDone || !run.pacts.length || isPaused(s)) return;
+  if (run.tick < DIGGER_INTRO_SECONDS * TICK_RATE) return;
+  if (run.tick - run.lastPopupTick < POPUP_COOLDOWN_SECONDS * TICK_RATE) return;
+  run.diggerIntroDone = true;
+  run.dialogue = { id: 'sekmeth_digger', line: 0 };
+}
+
+/**
+ * Per-second rates for the UI, assuming the auto-gamblers have Bone to spend.
+ * @param {GameState} s
+ */
+export function ratesPerSecond(s) {
+  const diggers = (s.run.followers.digger ?? 0) * stat(s, 'diggerOutput').value;
+  const gambles = (s.run.followers.autogambler ?? 0) * stat(s, 'autoGambleRate').value;
+  const odds = shimmerOdds(stat(s, 'shimmerHit').value, stat(s, 'shimmerCrit').value);
+  const perGamble = odds.hit + odds.crit * stat(s, 'shimmerCritAmount').value;
+  // Whispers: average one spawn per 30 s, of which Listeners catch their share (manual catches are not counted).
+  const avgSpawnSeconds = (WHISPER_MIN_SECONDS + WHISPER_MAX_SECONDS) / 2;
+  const whispers = (listenerCatchChance(s) * stat(s, 'whisperGain').value) / avgSpawnSeconds;
+  return { boneMade: diggers, boneUsed: gambles, bone: diggers - gambles, shimmers: gambles * perGamble, ember: emberPerSecond(s), whispers };
+}
+
+/**
+ * Decides what screen comes next, in priority order: run 1 intro dialogue, pact
+ * choices (run start, level 5), then upgrade picks. Call after anything that can
+ * trigger one. Does nothing while a screen is already open.
+ * @param {GameState} s
+ */
+export function advanceFlow(s) {
+  const run = s.run;
+  if (isPaused(s)) return;
+  if (!run.introDone) {
+    if (run.clicks >= INTRO_CLICKS) {
+      run.introDone = true;
+      run.dialogue = { id: 'sekmeth_intro', line: 0 };
+    }
+    return;
+  }
+  if (run.pactOffersMade === 0 || (run.pactOffersMade === 1 && run.level >= SECOND_PACT_LEVEL)) {
+    run.pactOffersMade++;
+    const ids = availableGods(s).filter((id) => !run.pacts.includes(id));
+    if (run.pacts.length < maxPacts(s) && ids.length) run.pactOffer = rollGodOffer(s.rng, ids, 3);
+    return run.pactOffer ? undefined : advanceFlow(s); // nothing to offer: move on
+  }
+  openOfferIfNeeded(s);
+}
+
+/** Next line of the open dialogue; closing it continues the flow. @param {GameState} s */
+export function advanceDialogue(s) {
+  const d = s.run.dialogue;
+  if (!d) return;
+  d.line++;
+  if (d.line >= DIALOGUES[d.id].lines.length) {
+    s.run.dialogue = null;
+    s.run.lastPopupTick = s.run.tick;
+    if (d.id === 'sekmeth_digger') {
+      s.run.congregation = true; // reveals the tab, with the first Digger on offer
+      s.run.revealed.digger = true;
+    }
+    advanceFlow(s);
+  }
+}
+
+/** @param {GameState} s @param {string} id @returns {boolean} */
+export function pickPact(s, id) {
+  if (!s.run.pactOffer || !s.run.pactOffer.includes(id)) return false;
+  s.run.pacts.push(id);
+  s.run.ranks[id] = 1; // rank 1 is the free pact
+  awardMilestones(s, 'pact', [id]); // first pact: earned immediately
+  s.run.pactOffer = null;
+  s.run.lastPopupTick = s.run.tick;
+  advanceFlow(s);
+  return true;
+}
+
+/** @param {GameState} s */
+function openOfferIfNeeded(s) {
+  const run = s.run;
+  if (run.offer || run.pendingPicks <= 0 || run.ended || !run.pacts.length) return; // no pact, no god upgrades yet
+  run.offer = rollUpgradeOffer(s);
+  markSeen(s, run.offer);
+}
+
+/** Remember upgrades you have been offered, for the Upgrades tab (permanent, across runs). @param {GameState} s @param {string[]} ids */
+export function markSeen(s, ids) {
+  for (const id of ids) if (!s.meta.seenUpgrades.includes(id)) s.meta.seenUpgrades.push(id);
+}
+
+/**
+ * The 3 cards of a level-up pick: each rolls a rarity, then draws from your pacted gods' upgrades
+ * (Mortal ones are repeatable, so there is always something to offer). "Unaligned" Mortal boons are
+ * used only when the run has no pact at all.
+ * @param {GameState} s @returns {string[]} upgrade ids
+ */
+export function rollUpgradeOffer(s) {
+  const run = s.run;
+  const pool = UPGRADES.filter((u) => (run.pacts.length ? run.pacts.includes(u.god) : u.god === UNALIGNED.id));
+  const rarities = RARITIES.filter((r) => run.number > 1 || TUTORIAL_RARITIES.includes(r.id));
+  return rollOffer(s.rng, pool, run.upgrades, rarities, 3);
+}
+
+/** @param {GameState} s @param {string} id @returns {boolean} */
+export function pickUpgrade(s, id) {
+  if (!s.run.offer || !s.run.offer.includes(id)) return false;
+  s.run.upgrades[id] = (s.run.upgrades[id] ?? 0) + 1;
+  s.run.offer = null;
+  s.run.pendingPicks--;
+  s.run.lastPopupTick = s.run.tick;
+  advanceFlow(s);
+  return true;
+}
+
+/** Open a god's Manage screen (pauses game time). Only from normal play. @param {GameState} s @param {string} godId */
+export function openManage(s, godId) {
+  if (isPaused(s) || !s.run.pacts.includes(godId)) return false;
+  s.run.manage = godId;
+  return true;
+}
+
+/** @param {GameState} s */
+export function closeManage(s) {
+  if (s.run.manage === null) return;
+  s.run.manage = null;
+  advanceFlow(s); // a level-up that happened meanwhile can now show
+}
+
+/**
+ * Debug only: open an upgrade pick right now, to test the rarer cards. `rarity` is a rarity
+ * id (up to 3 cards of it) or 'all' (one card of each rarity). Prefers the cards real offers would
+ * use (your pacted gods', or the Unaligned boons with no pact); a tier that pool lacks falls back to
+ * any god's cards, so every rarity can be previewed. Ignores stack limits.
+ * @param {GameState} s @param {string} rarity
+ */
+export function debugOffer(s, rarity) {
+  if (isPaused(s)) return false;
+  const active = UPGRADES.filter((u) => (s.run.pacts.length ? s.run.pacts.includes(u.god) : u.god === UNALIGNED.id));
+  /** @param {string} id @param {number} n */
+  const cardsOf = (id, n) => {
+    const own = active.filter((u) => u.rarity === id);
+    return (own.length ? own : UPGRADES.filter((u) => u.rarity === id)).slice(0, n);
+  };
+  const picks = rarity === 'all' ? RARITIES.flatMap((r) => cardsOf(r.id, 1)) : cardsOf(rarity, 3);
+  const ids = picks.map((u) => u.id);
+  if (!ids.length) return false;
+  s.run.offer = ids;
+  markSeen(s, ids);
+  s.run.pendingPicks++;
+  return true;
+}
+
+/** Locked gods show as silhouettes. Until The Pantheon exists: Sekmeth in run 1, all four after. @param {GameState} s @param {string} godId */
+export function isGodUnlocked(s, godId) {
+  return availableGods(s).includes(godId);
+}

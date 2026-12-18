@@ -1,0 +1,90 @@
+# Resources, automation, XP and levels (§2c, §2e)
+
+> Part of the Skyrise design doc. Index and legend: [GAME_CONCEPT.md](../../GAME_CONCEPT.md). Section numbers (§) are kept so code comments still resolve.
+> Legend: ✅ decided · 🟡 proposal · ❓ open · 🔮 future / post-v1
+
+### 2c. Resources (✅ decided, details 🟡)
+
+✅ **Several neutral resources**, each gathered in a different way. Gods favor different resources.
+
+✅ Starting set (user approved):
+
+| Resource | Gathering style | Favored by |
+|---|---|---|
+| **Bone** | Clicked by hand, then automated | Greed (hoards and multiplies it) |
+| **Ember** | Accrues on a timer / passive generation | Wrath (burns it for burst gains) |
+| **Whispers** | Appear at random and must be caught | Omens (surfaces them early and reveals more) |
+| ✅ **Shimmers** | Gambled: each click consumes 1 Bone for a random result (see below) | Luck (bends the odds) |
+
+#### Shimmers (✅ base mechanic)
+One click on Shimmers **consumes 1 Bone**, then rolls:
+
+| Roll | Chance | Result |
+|---|---|---|
+| Nothing | 50% | 0 Shimmers (the Bone is lost) |
+| Hit | 45% | 1 Shimmer |
+| Crit | 5% | 2 Shimmers (the crit amount and the odds are upgradable) |
+
+- Expected yield at base odds: **0.55 Shimmers per Bone** (0.45 + 0.05 × 2 = 0.55).
+- 🟡 Because each Shimmer costs about 1.8 Bones on average, a Shimmer has to be **worth clearly more than a Bone** (e.g. about 3 XP vs. 1 XP) or nobody will gamble. Luck upgrades then improve the odds, the crit, or refund Bones.
+- ✅ Like every resource, Shimmers can be spent on things (see Automation below).
+
+#### Automation: what resources buy (✅ principle, 🟡 details)
+✅ **Every resource can be spent on things, and spending builds toward auto-gathering.** Spending never costs XP.
+
+Placeholder proposal (names are not final):
+
+| Resource | Manual action | Automation bought with it |
+|---|---|---|
+| Bone | Click to dig | **Diggers**: +Bones per second |
+| Shimmers | Click to gamble (1 Bone) | **Auto-gamblers**: gamble on a timer, consuming Bones |
+| Ember | Passive base rate, plus a **Stoke** click for a temporary burst | **Braziers**: raise the passive rate |
+| Whispers | Click to catch when one appears | **Listeners**: auto-catch a share, or make Whispers last longer |
+
+- 🟡 Standard idler pricing: `cost = base × 1.15^owned`.
+- Automation resets with the run (layer 1). Meta upgrades can grant starting automation.
+- Auto-gamblers consume Bones, which creates tension with Diggers.
+
+**Details (✅ accepted as placeholders; the small items below are all approved).** The values are to be tuned with the simulation script and the debug panel.
+
+1. ✅ **Resource availability:** once unlocked, a resource is **always available** (run 1: Bone and Shimmers; run 2+: all four after The Pantheon). A pact **boosts** its god's favored resource.
+2. **Bone.** Click = +1 Bone. Digger: cost 10 Bones, +0.5 Bone/s each.
+3. **Shimmers.** Auto-gambler: cost 5 Shimmers, one gamble per 2 s, consumes 1 Bone each, and idles when out of Bones.
+4. **Ember.** Passive base 0.5/s once unlocked. Brazier: cost 20 Ember, +0.25/s each. **Stoke**: a click with a 10 s cooldown that gives ×3 Ember for 5 s.
+5. **Whispers.** One spawns every 20–40 s at a random spot in a "whisper field", lasts 6 s, and gives 3 Whispers when caught. Listener: cost 5 Whispers, +10% chance to auto-catch a spawn (capped).
+6. **Cost growth** for all automation: `cost = base × 1.15^owned`.
+7. **Fractions and display.** Hold decimals internally, show whole numbers, abbreviate large numbers (1.2K).
+8. **Conversion.** None in v1, except Shimmers consuming Bones.
+9. ✅ **Pacts are free** (see §3).
+10. **Shop reveal rule.** An automation appears in the shop once the player has half its cost, so the UI isn't cluttered in run 1.
+
+### 2e. XP and levels (✅ accepted as the starting point, values to be tuned)
+
+**Rules**
+- XP is awarded **when a resource is gained**. Spending resources never costs XP.
+- Each resource has an XP value. Starting suggestion (tune later):
+
+| Resource | XP each | Why |
+|---|---|---|
+| Bone | 1 | The baseline, always available |
+| Ember | 2 | Passive, so it's worth a bit more per unit |
+| Whispers | 5 | Rare and you must catch them |
+| Shimmers | 3 | At 0.55 Shimmers per Bone, a gamble yields about 1.65 XP per Bone vs. 1 for banking it |
+
+**Level cost (✅ retune approved, 🟡 parameters to be tuned with the simulation):** `xpToNext(L) = round(65 × 1.45^(L−1))` (tuned with the simulation: run 1 lands 7–8 level-ups, the first at 12.7–16 s, early gaps 15–24 s). The 10-minute run lands 10–11 level-ups, but its last gaps (114 s and 143 s) are too long. 🟡 A possible fix is easing the growth to about 1.25–1.3 after level 6. It is **not added yet**: the simulated player owns only one Digger, so its income stalls unrealistically. Revisit it with real play and more content. The earlier values (10 and ×1.3) produced about 18 level-ups in the 5-minute tutorial instead of 6 to 8. Late levels need a gentler curve and will be tuned separately once real content exists.
+
+| Level | 1 | 3 | 5 | 7 | 10 |
+|---|---|---|---|---|---|
+| XP to next (starting values) | 65 | 137 | 287 | 604 | 1,841 |
+
+**Pacing targets** (what the curve is tuned to hit):
+
+| Run | Length | Level-ups | Notes |
+|---|---|---|---|
+| Tutorial | 5 min | 6–8 | First level-up within about 15 s. First pact offered around level 2–3, guided by Sekmeth. |
+| Run 2 | 10 min | 10–14 | |
+| Mid | about 15 min | 15–18 | |
+| Late | about 30 min | 25–30 | Gaps grow from about 20 s early to about 60–90 s late. |
+
+**Key point:** the curve is only half of the pacing. Income grows through upgrades, and the cost grows ×1.45 per level, so tune the **pair** (income growth vs. XP cost), never one number alone. Plan for a small simulation script that plays a "typical" run and prints level-up times. Data-driven content makes that cheap, and the debug panel can then fine-tune it.
+

@@ -1,0 +1,116 @@
+// @ts-check
+// The Congregation tab: followers (repeatable) and rites (one-time per run).
+import { FOLLOWERS, RITES } from '../data/congregation.js';
+import * as game from '../core/game.js';
+import { followerCount, unitCost, bulkCost, maxAffordable, riteDef } from '../core/congregation.js';
+import { iconHtml } from './icons.js';
+import { attachTooltip } from './tooltip.js';
+import { floatText } from './floatText.js';
+import { fmt, num, pct, resName, setHtml } from './shared.js';
+import { describeStat } from '../core/modifiers.js';
+import { STATS } from '../data/stats.js';
+
+/** @typedef {{ state: import('../core/state.js').GameState }} Ref */
+
+/** Per-follower effect line, from live stats so pacts and upgrades show up. @param {Ref} ref @param {string} id */
+function effectText(ref, id) {
+  const s = ref.state;
+  if (id === 'digger') {
+    const each = game.stat(s, 'diggerOutput').value;
+    return `+${num(each)} Bone/s each · total +${num(each * followerCount(s, id))}/s`;
+  }
+  if (id === 'brazier') {
+    const each = game.stat(s, 'brazierOutput').value;
+    return `+${num(each)} Ember/s each · total +${num(each * followerCount(s, id))}/s`;
+  }
+  if (id === 'listener') {
+    const each = game.stat(s, 'listenerChance').value;
+    return `+${pct(each)} chance to catch a Whisper each · total ${pct(game.listenerCatchChance(s))}`;
+  }
+  const rate = game.stat(s, 'autoGambleRate').value;
+  return `1 gamble per ${num(1 / rate)} s each, 1 Bone per gamble · total ${num(rate * followerCount(s, id))}/s`;
+}
+
+/** "have / cost" with the resource icon; dimmed when you cannot afford it. @param {number} have @param {number} cost @param {string} resource */
+function costLine(have, cost, resource) {
+  return `<span class="cost${have < cost ? ' short' : ''}">${fmt(have)} / ${fmt(cost)} ${iconHtml(resource, resName(resource))}</span>`;
+}
+
+/** @param {HTMLElement} root @param {Ref} ref */
+export function createCongregationTab(root, ref) {
+  root.innerHTML = `<section class="panel"><h2>Followers</h2><div class="shop" data-el="followers"></div><div class="hint" data-el="followerhint"></div></section>
+    <section class="panel"><h2>Rites</h2><div class="shop" data-el="rites"></div><div class="hint" data-el="ritehint"></div></section>`;
+  const q = (/** @type {string} */ n) => /** @type {HTMLElement} */ (root.querySelector(`[data-el="${n}"]`));
+
+  /** @type {Record<string, { row: HTMLElement, owned: HTMLElement, effect: HTMLElement, buttons: Record<string, HTMLButtonElement> }>} */
+  const followerRows = {};
+  /** @type {Record<string, { row: HTMLElement, button: HTMLButtonElement, req: HTMLElement }>} */
+  const riteRows = {};
+
+  function ensureRows() {
+    const s = ref.state;
+    for (const f of FOLLOWERS) {
+      if (followerRows[f.id] || !(s.run.revealed[f.id] || followerCount(s, f.id) > 0)) continue;
+      const row = document.createElement('div');
+      row.className = 'shop-row';
+      row.innerHTML = `<div class="shop-info"><div class="shop-name">${f.name} <span class="owned" data-owned></span></div><div class="muted">${f.text}</div><div class="hint" data-effect></div></div>
+        <div class="buy"><button data-q="1"></button><button data-q="10"></button><button data-q="max"></button></div>`;
+      const buttons = Object.fromEntries([...row.querySelectorAll('button')].map((b) => [/** @type {HTMLButtonElement} */ (b).dataset.q ?? '', /** @type {HTMLButtonElement} */ (b)]));
+      for (const [qty, b] of Object.entries(buttons)) {
+        b.onclick = (ev) => { if (game.buyFollower(ref.state, f.id, qty === 'max' ? 'max' : Number(qty))) floatText(ev, `+${f.name}`); };
+      }
+      attachTooltip(/** @type {HTMLElement} */ (row.querySelector('[data-effect]')), () => {
+        const stat = /** @type {keyof typeof STATS} */ (f.stat);
+        return `<div class="tip-title">${STATS[stat].name}</div><div style="white-space:pre-line">${describeStat(game.stat(ref.state, stat), STATS[stat].percent ? pct : num)}</div>`;
+      });
+      q('followers').append(row);
+      followerRows[f.id] = { row, owned: /** @type {HTMLElement} */ (row.querySelector('[data-owned]')), effect: /** @type {HTMLElement} */ (row.querySelector('[data-effect]')), buttons };
+    }
+    for (const r of RITES) {
+      if (riteRows[r.id] || !s.run.revealed[r.id]) continue;
+      const row = document.createElement('div');
+      row.className = 'shop-row';
+      row.innerHTML = `<div class="shop-info"><div class="shop-name">${r.name}</div><div class="muted">${r.text}</div><div class="hint" data-req></div></div><div class="buy"><button></button></div>`;
+      const button = /** @type {HTMLButtonElement} */ (row.querySelector('button'));
+      button.onclick = (ev) => { if (game.buyRite(ref.state, r.id)) floatText(ev, r.name); };
+      q('rites').append(row);
+      riteRows[r.id] = { row, button, req: /** @type {HTMLElement} */ (row.querySelector('[data-req]')) };
+    }
+  }
+
+  function render() {
+    const s = ref.state;
+    ensureRows();
+    for (const f of FOLLOWERS) {
+      const r = followerRows[f.id];
+      if (!r) continue;
+      const owned = followerCount(s, f.id);
+      const have = s.run.resources[f.resource];
+      r.owned.textContent = `×${owned}`;
+      r.effect.textContent = effectText(ref, f.id);
+      const max = maxAffordable(f, owned, have);
+      setHtml(r.buttons['1'], `Buy ×1${costLine(have, bulkCost(f, owned, 1), f.resource)}`);
+      setHtml(r.buttons['10'], `Buy ×10${costLine(have, bulkCost(f, owned, 10), f.resource)}`);
+      setHtml(r.buttons.max, `Max${max > 0 ? ` (${max})` : ''}${costLine(have, bulkCost(f, owned, Math.max(1, max)), f.resource)}`);
+      r.buttons['1'].disabled = have < unitCost(f, owned);
+      r.buttons['10'].disabled = have < bulkCost(f, owned, 10);
+      r.buttons.max.disabled = max < 1;
+    }
+    for (const rite of RITES) {
+      const r = riteRows[rite.id];
+      if (!r) continue;
+      const st = game.riteStatus(s, rite.id);
+      r.row.classList.toggle('owned-rite', st.owned);
+      r.row.classList.toggle('locked-rite', !st.owned && !st.requirementMet);
+      const req = riteDef(rite.id).requires;
+      const reqText = req ? `Requires ${req.count} ${FOLLOWERS.find((f) => f.id === req.follower)?.name}s (${Math.min(req.count, followerCount(s, req.follower))}/${req.count})` : '';
+      r.req.textContent = st.owned ? '' : reqText;
+      setHtml(r.button, st.owned ? 'Owned ✓' : `Buy${costLine(s.run.resources[rite.resource], rite.cost, rite.resource)}`);
+      r.button.disabled = !st.canBuy;
+    }
+    const noFollowers = Object.keys(followerRows).length === 0;
+    q('followerhint').textContent = noFollowers ? 'Nothing yet. Gather a little more.' : 'Followers cost 15% more with each one you own. They work only while the doom timer runs.';
+    q('ritehint').textContent = Object.keys(riteRows).length === 0 ? 'Rites appear as you gather more. Each can be bought once per run.' : 'One-time per run. Everything here resets when the run ends.';
+  }
+  return { render };
+}

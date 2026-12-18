@@ -1,0 +1,105 @@
+// @ts-check
+// Save system: localStorage JSON envelope { version, savedAt, state } + migrations.
+
+export const SAVE_KEY = 'skyrise.save';
+export const SAVE_VERSION = 8;
+const EXPORT_PREFIX = 'SKYRISE1:';
+
+/**
+ * Migrations[n] upgrades an envelope from version n to n+1. Add one whenever
+ * the state shape changes, and bump SAVE_VERSION.
+ * @type {Record<number, (envelope: any) => any>}
+ */
+export const MIGRATIONS = {
+  // v1 → v2: pacts became a choice with a dialogue intro; add the new run fields.
+  1: (e) => {
+    const run = e.state.run;
+    return { ...e, state: { ...e.state, run: { ...run, pactOffer: null, pactOffersMade: run.pacts.length ? 1 : 0, dialogue: null, clicks: 0, introDone: true } } };
+  },
+  // v2 → v3: pact ranks and Devotion. Existing pacts count as rank 1.
+  2: (e) => {
+    const { run, meta } = e.state;
+    const ranks = Object.fromEntries(run.pacts.map((/** @type {string} */ id) => [id, 1]));
+    return { ...e, state: { ...e.state, meta: { ...meta, devotion: {} }, run: { ...run, ranks, manage: null, newMilestones: [] } } };
+  },
+  // v3 → v4: count of finished runs per god (for "Complete 3 runs"). A god that already has
+  // "complete_run" has finished at least one.
+  // v4 → v5: Congregation (followers, rites). Run 1 saves get the digger intro at level 2.
+  // v5 → v6: time of the last pop-up, for the time-based Digger intro.
+  // v6 → v7: the Upgrades codex remembers every upgrade you have been offered (permanent).
+  // v7 → v8: Ember (Stoke) and Whispers (spawn field).
+  7: (e) => ({ ...e, state: { ...e.state, run: { ...e.state.run, stoke: { until: 0, readyAt: 0 }, whisper: { next: null, spawn: null } } } }),
+  6: (e) => {
+    const run = e.state.run;
+    const seen = [...new Set([...Object.keys(run.upgrades ?? {}), ...(run.offer ?? [])])];
+    return { ...e, state: { ...e.state, meta: { ...e.state.meta, seenUpgrades: seen } } };
+  },
+  5: (e) => ({ ...e, state: { ...e.state, run: { ...e.state.run, lastPopupTick: e.state.run.tick ?? 0 } } }),
+  4: (e) => {
+    const run = e.state.run;
+    const later = run.number > 1;
+    return { ...e, state: { ...e.state, run: { ...run, followers: {}, rites: {}, revealed: {}, congregation: later, diggerIntroDone: later, acc: { gamble: 0 } } } };
+  },
+  3: (e) => {
+    const godRuns = Object.fromEntries(Object.entries(e.state.meta.devotion ?? {}).filter(([, ids]) => /** @type {string[]} */ (ids).includes('complete_run')).map(([g]) => [g, 1]));
+    return { ...e, state: { ...e.state, meta: { ...e.state.meta, godRuns } } };
+  },
+};
+
+/**
+ * @param {any} envelope
+ * @param {Record<number, (e: any) => any>} [migrations]
+ * @param {number} [target]
+ */
+export function migrate(envelope, migrations = MIGRATIONS, target = SAVE_VERSION) {
+  if (!envelope || typeof envelope.version !== 'number') throw new Error('Not a Skyrise save');
+  if (envelope.version > target) throw new Error('Save is from a newer version of the game');
+  let e = envelope;
+  while (e.version < target) {
+    const step = migrations[e.version];
+    if (!step) throw new Error(`No migration from save version ${e.version}`);
+    e = { ...step(e), version: e.version + 1 };
+  }
+  return e;
+}
+
+/** @param {any} state */
+export function toEnvelope(state) {
+  return { version: SAVE_VERSION, savedAt: Date.now(), state };
+}
+
+/** @param {any} state @param {Pick<Storage, 'setItem'>} [storage] */
+export function saveToStorage(state, storage = localStorage) {
+  storage.setItem(SAVE_KEY, JSON.stringify(toEnvelope(state)));
+}
+
+/** @param {Pick<Storage, 'getItem'>} [storage] @returns {any | null} state or null */
+export function loadFromStorage(storage = localStorage) {
+  const raw = storage.getItem(SAVE_KEY);
+  if (!raw) return null;
+  return parseEnvelope(JSON.parse(raw));
+}
+
+/** @param {any} envelope */
+function parseEnvelope(envelope) {
+  const state = migrate(envelope).state;
+  if (!state || !state.run || !state.meta || !state.rng) throw new Error('Save is missing data');
+  return state;
+}
+
+/** @param {any} state */
+export function exportString(state) {
+  const bytes = new TextEncoder().encode(JSON.stringify(toEnvelope(state)));
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return EXPORT_PREFIX + btoa(bin);
+}
+
+/** @param {string} text @returns {any} state */
+export function importString(text) {
+  const t = text.trim();
+  if (!t.startsWith(EXPORT_PREFIX)) throw new Error('Not a Skyrise save string');
+  const bin = atob(t.slice(EXPORT_PREFIX.length));
+  const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+  return parseEnvelope(JSON.parse(new TextDecoder().decode(bytes)));
+}

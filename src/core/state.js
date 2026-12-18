@@ -1,0 +1,58 @@
+// @ts-check
+import { makeRng } from './rng.js';
+import { RESOURCES } from '../data/resources.js';
+
+/**
+ * @typedef {{
+ *   number: number, tick: number, resources: Record<string, number>,
+ *   xp: number, level: number, pendingPicks: number, offer: string[] | null,
+ *   upgrades: Record<string, number>, pacts: string[], ended: boolean, soulsEarned: number,
+ *   pactOffer: string[] | null, pactOffersMade: number, dialogue: { id: string, line: number } | null,
+ *   clicks: number, introDone: boolean, ranks: Record<string, number>, manage: string | null,
+ *   newMilestones: { god: string, id: string }[],
+ *   followers: Record<string, number>, rites: Record<string, boolean>, revealed: Record<string, boolean>,
+ *   congregation: boolean, diggerIntroDone: boolean, lastPopupTick: number, acc: { gamble: number },
+ *   stoke: { until: number, readyAt: number }, whisper: { next: number | null, spawn: { until: number, x: number, y: number } | null }
+ * }} Run
+ * @typedef {{ souls: number, runsCompleted: number, devotion: Record<string, string[]>, godRuns: Record<string, number>, seenUpgrades: string[] }} Meta
+ * @typedef {{ rng: import('./rng.js').RngState, meta: Meta, run: Run }} GameState
+ */
+
+/** Everything the game knows lives in this one plain, JSON-serialisable object. @param {number} runNumber @returns {Run} */
+export function createRun(runNumber) {
+  return {
+    number: runNumber,
+    tick: 0, // game time in ticks; the doom timer is derived from this
+    resources: Object.fromEntries(RESOURCES.map((r) => [r.id, 0])),
+    xp: 0,
+    level: 1,
+    pendingPicks: 0,
+    offer: null, // upgrade ids while a pick is pending (pauses game time)
+    upgrades: {},
+    pacts: [], // chosen through pact offers (max 2)
+    pactOffer: null, // god ids while a pact choice is pending (pauses game time)
+    pactOffersMade: 0, // 0 = none yet, 1 = first (run start), 2 = second (level 5)
+    dialogue: null, // { id, line } while a conversation is showing (pauses game time)
+    clicks: 0, // gather actions this run; triggers the run 1 intro
+    ranks: {}, // god id → pact rank (1 to 3) for this run
+    manage: null, // god id while that god's Manage screen is open (pauses game time)
+    newMilestones: [], // Devotion milestones earned when this run ended
+    followers: {}, // Congregation: follower id → owned
+    rites: {}, // Congregation: rite id → bought this run
+    revealed: {}, // shop entries shown so far (half-cost rule)
+    congregation: runNumber > 1, // tab unlocked: run 1 unlocks it after Sekmeth's digger intro
+    diggerIntroDone: runNumber > 1,
+    lastPopupTick: 0, // run.tick when the last pick or dialogue closed (spaces out Sekmeth's intro)
+    acc: { gamble: 0 }, // fractional progress of the auto-gamblers
+    stoke: { until: 0, readyAt: 0 }, // Ember: tick the Stoke burst ends / tick it can be used again
+    whisper: { next: null, spawn: null }, // Whispers: tick of the next spawn (null = unscheduled), and the live one (x, y in 0..1)
+    introDone: runNumber > 1, // run 1 opens with Sekmeth's dialogue; later runs go straight to pacts
+    ended: false,
+    soulsEarned: 0,
+  };
+}
+
+/** @param {number} seed @returns {GameState} */
+export function createInitialState(seed) {
+  return { rng: makeRng(seed), meta: { souls: 0, runsCompleted: 0, devotion: {}, godRuns: {}, seenUpgrades: [] }, run: createRun(1) };
+}
