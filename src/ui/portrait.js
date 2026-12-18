@@ -2,7 +2,8 @@
 // God art loader. Files: public/art/gods/<id>/portrait-<expression>.webp and icon.webp.
 // Fallback chain: webp -> svg -> (missing expression: neutral) -> text.
 
-const BASE = '/art/gods';
+// import.meta.env.BASE_URL carries the Vite base path (e.g. '/Skyrise/' on GitHub Pages).
+const BASE = `${import.meta.env.BASE_URL}art/gods`;
 
 /**
  * Candidate URLs for a portrait, best first. A missing expression falls back to neutral.
