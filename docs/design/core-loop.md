@@ -54,7 +54,9 @@ Suggested structure:
 
 ### Run length progression
 - **Run 1:** about 5 minutes, a tutorial with minimal mechanics (Sekmeth guides, Bone and Shimmers only). Sekmeth introduces the first Digger and the Congregation about 75 s in (see §2f).
-- **Run 2:** 10 minutes, after buying The Pantheon with the first Soul.
+- **Run 2:** 5 minutes, after buying The Pantheon with the first Soul. It is not longer, because with one god and no deepening it is not much more varied than run 1. ✅ (decided 2026-12-19)
+- ✅ **Philosophy:** keep the early runs short so players stay engaged before they have something to aim for, then settle on a longer "real" run length (the 30-minute late game below). No 20-minute run early on.
+- ❓ How runs lengthen (timer-extension nodes in the Souls tree, unlocked mechanics, or both), the steps between 5 and 30 minutes, and the "real" length are not decided.
 - Each later run is naturally longer as mechanics are introduced.
 - Late game: about 30-minute runs.
 - Mechanics are introduced gradually, with new systems unlocking over runs.

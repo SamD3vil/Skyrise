@@ -34,3 +34,5 @@ History only. Do not read this to learn the current design; the topic files hold
 - *2026-12-19*: Upgrades tab (§2g): clickable Grade pips show all three Grades of a seen card; this-run list has one row per card and Grade. `meta.seenUpgrades` needs no Grade tracking.
 - *2026-12-19*: Added Pact Capacity (§3, §4): a Souls-set cap on total Pact Depth across all pacts, replacing "2 pacts per run". A new god or a deepening each uses 1. God offers at the start and every 5 levels while there is room, and can be declined. Portraits show held gods plus one "?" per free capacity.
 - *2026-12-19*: Pact Capacity: The Pantheon does not raise the cap (run 2 is cap 1). A one-time Souls node "+1 Pact Capacity" needs The Pantheon. The cap shows as numbers, not pips.
+- *2026-12-19*: Hub and Souls tree (§4): run-end summary, hub, tree with prerequisite lines, Pantheon and "+1 Pact Capacity" both 1 Soul. The Pantheon no longer extends the timer, and run 2 is 5 minutes (§2, §2e). Open: what lengthens later runs.
+- *2026-12-19*: Hub conversations are post-v1. Run lengths start short and settle on a longer "real" length later (§2); how they lengthen is open.

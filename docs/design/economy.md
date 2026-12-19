@@ -72,7 +72,7 @@ Placeholder proposal (names are not final):
 | Whispers | 5 | Rare and you must catch them |
 | Shimmers | 3 | At 0.55 Shimmers per Bone, a gamble yields about 1.65 XP per Bone vs. 1 for banking it |
 
-**Level cost (✅ retune approved, 🟡 parameters to be tuned with the simulation):** `xpToNext(L) = round(65 × 1.45^(L−1))` (tuned with the simulation: run 1 lands 7–8 level-ups, the first at 12.7–16 s, early gaps 15–24 s). After the upgrade rework the 10-minute run lands 9–10 level-ups (10–11 before it), but its last gaps (about 110–145 s) are too long. 🟡 A possible fix is easing the growth to about 1.25–1.3 after level 6. It is **not added yet**: the simulated player owns only one Digger, so its income stalls unrealistically. Revisit it with real play and more content. The earlier values (10 and ×1.3) produced about 18 level-ups in the 5-minute tutorial instead of 6 to 8. Late levels need a gentler curve and will be tuned separately once real content exists.
+**Level cost (✅ retune approved, 🟡 parameters to be tuned with the simulation):** `xpToNext(L) = round(65 × 1.45^(L−1))` (tuned with the simulation: run 1 lands 7–8 level-ups, the first at 12.7–16 s, early gaps 15–24 s). After the upgrade rework a 10-minute run (a later run length, not run 2) lands 9–10 level-ups (10–11 before it), but its last gaps (about 110–145 s) are too long. 🟡 A possible fix is easing the growth to about 1.25–1.3 after level 6. It is **not added yet**: the simulated player owns only one Digger, so its income stalls unrealistically. Revisit it with real play and more content. The earlier values (10 and ×1.3) produced about 18 level-ups in the 5-minute tutorial instead of 6 to 8. Late levels need a gentler curve and will be tuned separately once real content exists.
 
 | Level | 1 | 3 | 5 | 7 | 10 |
 |---|---|---|---|---|---|
@@ -83,7 +83,7 @@ Placeholder proposal (names are not final):
 | Run | Length | Level-ups | Notes |
 |---|---|---|---|
 | Tutorial | 5 min | 6–8 | First level-up within about 15 s. First pact offered around level 2–3, guided by Sekmeth. |
-| Run 2 | 10 min | 10–14 | |
+| Run 2 | 5 min | 6–8 | Same length as the tutorial (decided 2026-12-19). Retune with the sim once its content is in. |
 | Mid | about 15 min | 15–18 | |
 | Late | about 30 min | 25–30 | Gaps grow from about 20 s early to about 60–90 s late. |
 

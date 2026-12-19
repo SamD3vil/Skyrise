@@ -5,8 +5,8 @@
 > Consolidated 2026-12-19: every entry the design docs now cover was deleted. What is left is a stopgap and an open tuning question.
 
 ## Stopgaps (until The Pantheon, the hub and Souls spending exist)
-- **accepted** "Begin again" starts run 2+ with the same 5-minute timer and all rarities. The design says run 2 is 10 minutes after buying The Pantheon.
+- **accepted** "Begin again" starts run 2+ with the same 5-minute timer and all rarities, because The Pantheon, the hub and Soul spending are not built. The design now agrees on 5 minutes for run 2; the hub, Souls tree and The Pantheon purchase are the missing parts.
 
 ## XP curve tuning (open)
-- Values and measured level-up counts are in `economy.md` §2e. The open question is the long gaps at the end of the 10-minute run (about 110-145 s against a 60-90 s target). Eased growth at higher levels would fix it. **Not added, waiting for a decision.**
+- Values and measured level-up counts are in `economy.md` §2e. The open question is the long gaps at the end of a 10-minute run (a later run length) (about 110-145 s against a 60-90 s target). Eased growth at higher levels would fix it. **Not added, waiting for a decision.**
 - Try values with `npm run sim -- --base=N --growth=X` (`--diggers=N` sets how many Diggers the model buys). The assumptions are in the `scripts/sim.js` header. The sim player does not value Ember or Whispers, so Garrak's and Aoqaa's cards are untested by it.

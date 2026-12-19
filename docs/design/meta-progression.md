@@ -30,7 +30,7 @@
 - ✅ Devotions work as a **Devotion Rank** that unlocks things automatically (see §3), not as a currency you spend. 🟡 10 ranks per god needs about 9 milestones per god, so the list above must grow from its current 4–6.
 
 #### First meta upgrade: The Pantheon (✅)
-- ✅ Opens up **the three remaining gods at once** (Vyzemir, Garrak Ogul, Aoqaa) for the next run, and **extends the doom timer to 10 minutes**.
+- ✅ Opens up **the three remaining gods at once** (Vyzemir, Garrak Ogul, Aoqaa) for the next run. ✅ It **no longer extends the doom timer**: run 2 stays 5 minutes (decided 2026-12-19).
 - 🟡 Cost: **1 Soul**, exactly what the tutorial run earns.
 - ✅ **Run 1 has Sekmeth only** (the tutorial guide), so Pact Capacity first matters from run 3 (see Pact Capacity upgrades). Resources unlock with their god, so run 1 is **Bone and Shimmers** only.
 - ✅ These four are the **introductory gods**. 🔮 When more gods are added later, they **roll out progressively through further Soul upgrades**, so the second run isn't overwhelming. Later gods get their own separate upgrades.
@@ -40,6 +40,13 @@ Meta-upgrades should include things that **delay the apocalypse**: extra timer, 
 ✅ **A run is the same as a cycle.** A run ends only when the doom timer hits zero, or when the player ends it early with a button. "Delay apocalypse" upgrades extend the timer, and the 5 → 30 min length growth comes from timer extensions and unlocked mechanics.
 
 #### Pact Capacity upgrades (✅ decided 2026-12-19, maximum ❓)
-- ✅ Pact Capacity (§3) comes from the Souls tree. The tree has **The Pantheon** (above, which does not raise the cap) and a one-time node **"+1 Pact Capacity"**, **blocked by The Pantheon**. Its cost is ❓ open.
-- ✅ So run 2 is a single-god run (cap 1), which keeps the second run simple. Run 3 is the earliest with cap 2, and 10 minutes of run 2 earns 2 Souls toward the node.
+- ✅ Pact Capacity (§3) comes from the Souls tree. The tree has **The Pantheon** (above, which does not raise the cap) and a one-time node **"+1 Pact Capacity"**, **blocked by The Pantheon**. ✅ Both cost **1 Soul**, so the tutorial run buys The Pantheon and run 2 buys the "+1".
+- ✅ So run 2 is a single-god run (cap 1), which keeps the second run simple. Run 2 is 5 minutes and earns 1 Soul, which buys "+1 Pact Capacity", so run 3 is the earliest with cap 2.
 - ❓ The maximum cap is open: more nodes can be added later.
+
+#### Hub and Souls tree screen (✅ decided 2026-12-19, look 🟡)
+- ✅ **Run-end flow:** the run ends, a summary shows the Souls earned, then the **hub**, then the next run starts from a "Begin next run" button.
+- ✅ **The hub shows:** the Souls balance, the Souls tree, the god list, and the "Begin next run" button. It is also meant to be the place to **talk to the gods** (Devotion Rank unlocks dialogue, §3). 🔮 Hub conversations come after v1 (§7 agrees: none in v1). The hub is designed so they can be added.
+- ✅ **Tree layout:** nodes joined by lines. A node whose prerequisite is not bought is **grayed out**. Bought, available and locked nodes need distinct looks (🟡, judge once built).
+- ✅ **Costs:** The Pantheon 1 Soul, "+1 Pact Capacity" 1 Soul.
+- ✅ **Persistence:** Souls and bought nodes are saved (save version bump and migration).
