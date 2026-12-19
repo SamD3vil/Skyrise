@@ -133,21 +133,15 @@ textarea { width: 100%; min-height: 120px; background: var(--bg); color: var(--t
 .tooltip .tip-sub { color: var(--muted); font-size: 0.78rem; margin: 2px 0; }
 .owned-item { color: var(--rarity); cursor: help; padding: 2px 6px; border-left: 3px solid var(--rarity); background: var(--panel-2); }
 
-/* pact slots: rank pips + Manage button */
+/* pact slots: rank pips */
 .slot-wrap { display: grid; gap: 4px; width: 104px; }
 .slot { width: 104px; height: 104px; }
 .slot-info { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(5, 4, 7, 0.82); padding: 3px 2px; display: grid; gap: 3px; justify-items: center; }
 .slot-info .slot-name { position: static; background: none; padding: 0; }
-.manage-btn { padding: 3px 6px; font-size: 0.78rem; }
 .pips { display: inline-flex; gap: 4px; }
 .pips i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--muted); display: block; }
 .pips i.on { background: var(--accent); border-color: var(--accent); }
 
-/* Manage screen */
-.manage { text-align: left; max-width: 640px; max-height: 92vh; overflow-y: auto; }
-.manage h3 { margin: 6px 0 0; font-size: 0.85rem; font-weight: normal; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
-.manage-head { display: flex; gap: 18px; align-items: center; }
-.manage-info { display: grid; gap: 4px; justify-items: start; }
 .deepen { display: grid; gap: 4px; justify-items: start; }
 .why { color: #c0574d; font-size: 0.85rem; min-height: 1.2em; }
 .got { color: #6fbf73; }
@@ -171,7 +165,7 @@ textarea { width: 100%; min-height: 120px; background: var(--bg); color: var(--t
 .res-icon[data-res="souls"] { --c: #b88fe0; }
 .card .bonus { margin-top: 4px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--panel-2); text-align: center; }
 
-/* Manage: vertical timeline (milestones lead up to each rank) */
+/* Vertical timeline (milestones lead up to each rank) */
 .timeline { list-style: none; margin: 0; padding: 0; display: grid; }
 .timeline li { position: relative; display: grid; grid-template-columns: 22px 1fr; gap: 12px; padding-bottom: 12px; color: var(--muted); }
 .timeline li::before { content: ''; position: absolute; left: 10px; top: 14px; bottom: -2px; width: 2px; background: var(--border); }
@@ -299,8 +293,6 @@ button:active:not(:disabled) { transform: scale(0.95); }
 .flavor { font-style: italic; color: var(--muted); max-width: 46ch; }
 .god-detail { max-width: 680px; }
 
-.manage-head { min-height: 190px; }
-
 /* Stacking: the fixed bottom UI always sits above page content. The timeline dots (z-index 1) stay inside the timeline. */
 .timeline { isolation: isolate; }
 .doom { z-index: 6; }
@@ -355,7 +347,7 @@ button:active:not(:disabled) { transform: scale(0.95); }
 .resbar .strip-item .rate { grid-column: 2; text-align: right; margin-left: 0; font-variant-numeric: tabular-nums; min-height: 1em; }
 .rate.neg, .action .big small.rate.neg { color: #c0574d; }
 
-/* pact slot portraits open Manage */
+/* pact slot portraits open that god on the Gods tab */
 .slot.clickable { cursor: pointer; transition: border-color 0.15s, transform 0.1s; }
 .slot.clickable:hover { border-color: var(--accent); }
 .slot.clickable:active { transform: scale(0.97); }
@@ -374,8 +366,10 @@ button:active:not(:disabled) { transform: scale(0.95); }
 .subtabs button.active { color: var(--text); border-color: var(--accent); background: var(--panel-2); }
 .god-body { display: grid; gap: 10px; min-height: 260px; }
 .god-body .timeline { max-width: 720px; }
-.general { display: flex; gap: 28px; align-items: flex-start; }
+.general { display: flex; gap: 28px; align-items: flex-start; justify-content: space-between; }
 .general-info { display: grid; gap: 8px; }
+.taken { display: grid; gap: 6px; align-content: start; justify-items: end; text-align: right; min-width: 180px; }
+.taken h3 { margin: 0; font-size: 0.85rem; font-weight: normal; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
 .general-info .flavor { max-width: 60ch; font-size: 1.05rem; }
 .facts { display: grid; gap: 8px; margin-top: 6px; }
 .facts .muted { display: inline-block; min-width: 9em; }

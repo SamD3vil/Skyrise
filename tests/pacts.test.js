@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createInitialState, createRun } from '../src/core/state.js';
-import { stat, activeModifiers, endRun, startNewRun, pickPact, openManage, closeManage, isPaused, tick, gain } from '../src/core/game.js';
+import { stat, activeModifiers, endRun, startNewRun, pickPact, isPaused, tick, gain } from '../src/core/game.js';
 import { deepenStatus, deepenPact, maxPactRank, devotionRank, awardMilestones } from '../src/core/pacts.js';
 import { DEEPEN_COSTS } from '../src/data/pacts.js';
 import { MILESTONES } from '../src/data/devotion.js';
@@ -151,30 +151,6 @@ describe('Devotion milestones', () => {
     endRun(s);
     expect(s.meta.devotion.sekmeth).toContain('test');
     MILESTONES.pop();
-  });
-});
-
-describe('Manage screen state', () => {
-  it('pauses game time and resumes on close', () => {
-    const s = withPact();
-    expect(openManage(s, 'sekmeth')).toBe(true);
-    expect(isPaused(s)).toBe(true);
-    const t = s.run.tick;
-    tick(s);
-    expect(s.run.tick).toBe(t);
-    closeManage(s);
-    tick(s);
-    expect(s.run.tick).toBe(t + 1);
-  });
-  it('cannot open for a god without a pact, or over another screen; level-up waits for close', () => {
-    const s = withPact();
-    expect(openManage(s, 'aoqaa')).toBe(false);
-    openManage(s, 'sekmeth');
-    gain(s, 'bone', xpToNext(1));
-    expect(s.run.offer).toBeNull();
-    closeManage(s);
-    expect(s.run.offer).not.toBeNull();
-    expect(openManage(s, 'sekmeth')).toBe(false);
   });
 });
 

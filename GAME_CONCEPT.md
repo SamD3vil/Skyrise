@@ -18,7 +18,7 @@ An active idle-incremental / roguelike hybrid about (invented) gods. You gather 
 | Run structure, what ends a run, gathering as the active mechanic, reset layers, run lengths | [core-loop.md](docs/design/core-loop.md) | 2, 2b, 2d, run length |
 | Resources, Shimmers odds, automation numbers, XP values and level curve, pacing targets | [economy.md](docs/design/economy.md) | 2c, 2e |
 | Congregation shop (followers, rites), left nav tabs, Gods tab, resource strip | [congregation-ui.md](docs/design/congregation-ui.md) | 2f, 2g |
-| Gods roster, pact rules, pact ranks and bonuses, Manage screen, complexity labels | [gods-pacts.md](docs/design/gods-pacts.md) | 3 |
+| Gods roster, pact rules, pact ranks and bonuses, Active Pacts panel, complexity labels | [gods-pacts.md](docs/design/gods-pacts.md) | 3 |
 | World Ender, deicide, other post-v1 god features | [world-ender-and-future.md](docs/design/world-ender-and-future.md) | 3 (🔮) |
 | Souls, Devotions and milestones, The Pantheon, other meta upgrades | [meta-progression.md](docs/design/meta-progression.md) | 4 |
 | Upgrade rarities, drop weights, repeatable Mortal tier, boons, card tags | [upgrades-rarities.md](docs/design/upgrades-rarities.md) | 4 |

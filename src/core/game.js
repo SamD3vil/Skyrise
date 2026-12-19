@@ -25,7 +25,7 @@ import { UNALIGNED } from '../data/gods.js';
 
 export const MAX_PACTS = 2; // the cap from run 2 on (see maxPacts)
 export const SECOND_PACT_LEVEL = 5;
-export const INTRO_CLICKS = 3; // gather actions before Sekmeth speaks in run 1
+export const INTRO_CLICKS = 10; // gather actions before Sekmeth speaks in run 1
 /** Run 1: Sekmeth introduces the first Digger this many seconds of game time in... */
 export const DIGGER_INTRO_SECONDS = 75;
 /** ...and not sooner than this many seconds after the last pick or dialogue closed. */
@@ -86,7 +86,7 @@ export const remainingSeconds = (/** @type {GameState} */ s) => Math.max(0, (dur
 /** Game time stops during dialogue and choice screens, and when the run is over. @param {GameState} s */
 export function isPaused(s) {
   const r = s.run;
-  return r.ended || r.offer !== null || r.pactOffer !== null || r.dialogue !== null || r.manage !== null;
+  return r.ended || r.offer !== null || r.pactOffer !== null || r.dialogue !== null;
 }
 
 /** Advance game time by one tick. @param {GameState} s */
@@ -366,20 +366,6 @@ export function pickUpgrade(s, id) {
   s.run.lastPopupTick = s.run.tick;
   advanceFlow(s);
   return true;
-}
-
-/** Open a god's Manage screen (pauses game time). Only from normal play. @param {GameState} s @param {string} godId */
-export function openManage(s, godId) {
-  if (isPaused(s) || !s.run.pacts.includes(godId)) return false;
-  s.run.manage = godId;
-  return true;
-}
-
-/** @param {GameState} s */
-export function closeManage(s) {
-  if (s.run.manage === null) return;
-  s.run.manage = null;
-  advanceFlow(s); // a level-up that happened meanwhile can now show
 }
 
 /**

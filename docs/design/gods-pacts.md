@@ -1,4 +1,4 @@
-# Gods, pacts, ranks, Manage screen (§3)
+# Gods, pacts, ranks (§3)
 
 > Part of the Skyrise design doc. Index and legend: [GAME_CONCEPT.md](../../GAME_CONCEPT.md). Section numbers (§) are kept so code comments still resolve.
 > Legend: ✅ decided · 🟡 proposal · ❓ open · 🔮 future / post-v1
@@ -61,13 +61,13 @@ Placeholder passive bonuses, **made much stronger after playtesting** (each rank
 | **Aoqaa** (favored: Whispers) | +30 s doom timer | +60 s doom timer | +90 s doom timer |
 
 - Totals at rank 3: Sekmeth's expected yield rises from 0.55 to about **0.95 Shimmers per Bone** (hit 55%, crit 10% for 4), so gambling is nearly break-even. Vyzemir gives **×4.5** Bone per click, Garrak Ogul **×2.3** XP, and Aoqaa **+3 minutes** of timer (about +0.6 Souls on a 10-minute run).
-- 🟡 Garrak Ogul's and Aoqaa's bonuses are **temporary stand-ins**. They'll be replaced with Ember and Whispers effects once those resources exist. Until then their favored resource can't be gathered, so **their rank 2 and 3 can't be bought yet**, and the Manage screen should say so.
+- 🟡 Garrak Ogul's and Aoqaa's bonuses are **temporary stand-ins**. They'll be replaced with Ember and Whispers effects once those resources exist. Until then their favored resource can't be gathered, so **their rank 2 and 3 can't be bought yet**, and the Gods tab should say so.
 
-### Active Pacts panel and Manage screen (✅ concept)
-- ✅ The run screen has a section listing the **active pacts** (2 slots): god portrait and name in its accent color, **rank pips (filled for the current rank, out of 3)**, and a **Manage** button.
-- ✅ Each pact has a **Manage** button that opens a **relationship screen** with that god: the rank pips, **all three ranks' bonuses (unlocked ones lit, locked ones dimmed)**, the deepen button (cost in the favored resource, how much you have, and the reason when it's disabled: not enough resources, Devotion rank too low, max rank, or resource not available yet), the god's upgrades taken this run, Devotion milestone progress, and its complexity and playstyle labels.
-- 🔮 That screen is the natural home for later features: dialogue, pact downsides, oath-breaking and deicide.
-- 🟡 Opening Manage **pauses the timer**, consistent with the other choice screens.
+### Active Pacts panel (✅ concept)
+- ✅ The run screen has a section listing the **active pacts** (2 slots): god portrait and name in its accent color, and **rank pips (filled for the current rank, out of 3)**. Clicking a pact's portrait opens the **Gods tab** with that god selected.
+- ✅ The god's details live on the Gods tab: the rank pips, **all three ranks' bonuses (unlocked ones lit, locked ones dimmed)**, the deepen button (cost in the favored resource, how much you have, and the reason when it's disabled: not enough resources, Devotion rank too low, max rank, or resource not available yet), Devotion milestone progress, and its complexity and playstyle labels. The **upgrades taken this run** are listed on its General sub-tab for now.
+- 🔮 The Gods tab is the natural home for later features: dialogue, pact downsides, oath-breaking and deicide.
+- ✅ Choosing a god on the Gods tab does not pause the timer, like every other tab.
 
 ### God complexity and playstyle labels (✅ concept, values 🟡)
 Each god gets a **complexity rating** and **playstyle qualifiers**, in the style of Spirit Island's spirit descriptions. They help players choose pacts and make progressive god rollout easy to order (simplest first).

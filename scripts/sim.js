@@ -45,7 +45,6 @@ function resolveScreens(s, pactPrefs) {
       const want = pactPrefs.find((id) => r.pactOffer?.includes(id)) ?? r.pactOffer[0];
       game.pickPact(s, want);
     } else if (r.offer) game.pickUpgrade(s, r.offer[0]);
-    else if (r.manage) game.closeManage(s);
     else return;
   }
   throw new Error('screens did not resolve');

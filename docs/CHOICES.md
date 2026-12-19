@@ -13,7 +13,7 @@
 - **accepted** Milestones `first_pact` and `complete_run` go to every god pacted in a run when it ends, however it ends (timer, early end, debug skip).
 - **new** Rank bonuses apply from the moment of the pact, so Sekmeth's rank 1 (+10% hit) already works in the tutorial.
 - **new** Pact slot cap (`maxPacts` in `src/core/game.js`): run 1 shows 0 slots until Sekmeth's intro opens (`introDone`, the same "met Sekmeth" flag the Gods tab uses), then 1; run 2+ shows 2. This departs from GAME_CONCEPT §gods-pacts "2 slots" for run 1 only. "Encountered" is read as the intro opening, not the pact being picked.
-- **new** Manage pauses game time, is not input-guarded, and a level-up reached meanwhile waits until it closes. It closes on an outside click, Esc or Close.
+- **new** Clicking a pact portrait opens the Gods tab with that god selected. There is no Manage modal, so nothing pauses. The "upgrades taken this run" list sits on the Gods tab's General sub-tab for now, until a better home is chosen.
 - **new** Deepen blockers are listed together (e.g. "Resource not available yet · Devotion rank too low"). Ember and Whispers have `gatherable: false` until they can be gathered.
 - **new** `meta.godRuns` counts finished runs per god, for the "Complete 3 runs" milestone (save v4; migrated from v3 using "Complete a run").
 - **new** The Gods tab detail panel has General / Pact / Devotion sub-tabs. Devotion ranks are not built, so that tab just lists the milestones. Locked gods are "???" silhouettes (`isGodUnlocked`, a placeholder for The Pantheon).

@@ -79,5 +79,7 @@ export function createGodsTab(root, ref) {
     }
     updateGodDetail(q('body'), god, ref);
   }
-  return { render };
+  /** Select a god from outside the tab (a pact portrait). @param {string} id */
+  function select(id) { selected = id; }
+  return { render, select };
 }

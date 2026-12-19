@@ -35,7 +35,7 @@ export function createRun(runNumber) {
     dialogue: null, // { id, line } while a conversation is showing (pauses game time)
     clicks: 0, // gather actions this run; triggers the run 1 intro
     ranks: {}, // god id → pact rank (1 to 3) for this run
-    manage: null, // god id while that god's Manage screen is open (pauses game time)
+    manage: null, // unused since the Manage modal was removed (pact portraits open the Gods tab); always null, kept so the save shape is unchanged
     newMilestones: [], // Devotion milestones earned when this run ended
     followers: {}, // Congregation: follower id → owned
     rites: {}, // Congregation: rite id → bought this run

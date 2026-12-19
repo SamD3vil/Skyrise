@@ -12,7 +12,7 @@
 - 5 upgrade rarities (Mortal to Cataclysmic)
 - About 40 god-themed upgrades with rarities
 - One global meta-upgrade tree plus simple per-god permanent unlocks
-- Active Pacts panel with a Manage screen, and pact deepening (3 depth levels)
+- Active Pacts panel (portraits open the Gods tab), and pact deepening (3 depth levels)
 - A tutorial run that grows to longer runs
 - No victory condition: the World Ender simply ends the run when the timer hits zero
 - ✅ **v1 goals:** the player works toward **Devotion ranks**, **Soul upgrades**, and **delaying the apocalypse as long as possible**

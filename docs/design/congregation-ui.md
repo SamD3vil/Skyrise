@@ -25,7 +25,7 @@
 ### 2g. Navigation and the Gods tab (✅ concept)
 - ✅ A **left-side navigation** with four tabs: **Resources**, **Congregation**, **Upgrades** (a codex of every god's upgrades with your picks this run; unseen cards show as "???"), **Gods**. It should be easy to add more (🔮: a Pantheon / Souls tree between runs, a Journal of milestones).
 - ✅ **A resource strip is visible on every tab** (found in playtesting: the Congregation hid your balances). It shows each resource you can gather, with its count and per-second rate, and shows XP and level too. Only resources unlocked this run appear.
-- ✅ **Tabs never pause the timer.** Only choice screens, dialogue and Manage pause it. The pact slots and doom bar stay visible on every tab.
+- ✅ **Tabs never pause the timer.** Only choice screens and dialogue pause it. The pact slots and doom bar stay visible on every tab.
 - ✅ **Gods tab:** a **grid of the gods' portraits**. Clicking one opens its details: portrait, flavor text, complexity and playstyle labels, the three rank bonuses, your **Devotion rank and milestones**. 🔮 Deicide will live here later.
 - ✅ **Locked gods** (not yet unlocked) show as **silhouettes** with "???". The silhouettes are made from the existing transparent portraits (a CSS filter), so no extra art is needed.
-- 🟡 The Gods detail and the Manage screen share one component. Deepening appears only for a pacted god during a run.
+- 🟡 Deepening appears on the Gods tab's Pact sub-tab, and only for a pacted god during a run.

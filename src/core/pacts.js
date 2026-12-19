@@ -29,7 +29,7 @@ export function maxPactRank(s, godId) {
 export const pactRank = (s, godId) => s.run.ranks[godId] ?? 0;
 
 /**
- * Everything the Manage screen needs about deepening. `reasons` lists every blocker
+ * Everything the Gods tab needs about deepening. `reasons` lists every blocker
  * (empty = can deepen). @param {GameState} s @param {string} godId
  */
 export function deepenStatus(s, godId) {

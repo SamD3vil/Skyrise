@@ -24,7 +24,6 @@ import { visibleTabs, currentTab } from './nav.js';
 import { createCongregationTab } from './congregationTab.js';
 import { createGodsTab } from './godsTab.js';
 import { createUpgradesTab } from './upgradesTab.js';
-import { buildGodDetail, updateGodDetail, godDetailKey } from './godDetail.js';
 
 /** How long the pick flourish plays before the choice is applied (ms). */
 const PICK_FLOURISH_MS = 380;
@@ -77,7 +76,6 @@ export function createApp(root, ref, hooks) {
   </div>
   <div class="overlay" data-el="pact"><div class="overlay-inner"><h2 data-el="pacttitle"></h2><div class="cards" data-el="pactcards"></div></div></div>
   <div class="overlay" data-el="offer"><div class="overlay-inner"><h2>Level up: choose an upgrade</h2><div class="cards" data-el="cards"></div></div></div>
-  <div class="overlay" data-el="manage"><div class="overlay-inner dialog-box manage" data-el="managebody"></div></div>
   <div class="overlay" data-el="confirm"><div class="overlay-inner dialog-box"><h2>End this run?</h2><p data-el="confirmtext"></p><div class="row"><button data-act="cancelend">Keep playing</button><button data-act="confirmend">End run</button></div></div></div>
   <div class="overlay" data-el="over"><div class="overlay-inner dialog-box"><h2>The sky falls</h2><p data-el="overtext"></p><div class="muted" data-el="overdevotion"></div><button data-act="newrun">Begin again</button></div></div>
   <div class="overlay" data-el="data"><div class="overlay-inner dialog-box"><h2>Save data</h2>
@@ -259,9 +257,6 @@ export function createApp(root, ref, hooks) {
       el('data').classList.remove('open');
     } catch (e) { el('datamsg').textContent = 'Import failed: ' + /** @type {Error} */ (e).message; }
   };
-  // Manage closes when you click outside it (on the dimmed backdrop) or press Escape.
-  el('manage').onclick = (e) => { if (e.target === el('manage')) game.closeManage(ref.state); };
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ref.state.run.manage) game.closeManage(ref.state); });
   el('vn').onclick = () => { if (inputReady()) game.advanceDialogue(ref.state); };
 
   /**
@@ -291,6 +286,13 @@ export function createApp(root, ref, hooks) {
     build();
   }
 
+  /** A pact portrait jumps to the Gods tab with that god selected. UI only: no game state, no pause. @param {string} id */
+  function openGod(id) {
+    godsTab.select(id);
+    activeTab = 'gods';
+    render();
+  }
+
   /** @type {HTMLElement[]} */ let slotEls = [];
   function renderSlots() {
     const run = ref.state.run;
@@ -311,12 +313,12 @@ export function createApp(root, ref, hooks) {
           slot.append(portrait(g, 'fill'));
           slot.insertAdjacentHTML('beforeend', `<div class="slot-info"><span class="slot-name" style="color:${g.accent}">${g.name}</span>${pips(run.ranks[id] ?? 1)}</div>`);
           attachTooltip(slot, () => `<div class="tip-title" style="color:${g.accent}">${g.name}</div><div class="tip-sub">${g.domain} · rank ${game.pactRank(ref.state, id)} of ${MAX_PACT_RANK}</div>${g.ranks.slice(0, game.pactRank(ref.state, id)).map((r, n) => `<div>R${n + 1}: ${r.text}</div>`).join('')}`);
-          // The portrait itself opens the Manage screen.
+          // The portrait itself opens that god on the Gods tab.
           slot.classList.add('clickable');
           slot.setAttribute('role', 'button');
           slot.tabIndex = 0;
-          slot.onclick = () => game.openManage(ref.state, id);
-          slot.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); game.openManage(ref.state, id); } };
+          slot.onclick = () => openGod(id);
+          slot.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openGod(id); } };
           slotEls.push(slot);
           wrap.append(slot);
         } else {
@@ -329,24 +331,6 @@ export function createApp(root, ref, hooks) {
       }
     });
     for (const sl of slotEls) sl.classList.toggle('inactive', game.isPaused(ref.state));
-  }
-
-  function renderManage() {
-    const s = ref.state;
-    const id = s.run.manage;
-    el('manage').classList.toggle('open', !!id);
-    if (!id) { shown.manage = ''; return; }
-    const g = godOf(id);
-    const taken = Object.entries(s.run.upgrades).filter(([uid]) => UPGRADES.find((u) => u.id === uid)?.god === id);
-    const body = el('managebody');
-    rebuild('manage', godDetailKey(s, id) + ':' + taken.join(','), () => {
-      const list = taken.length
-        ? taken.map(([uid, n]) => { const u = /** @type {NonNullable<typeof UPGRADES[number]>} */ (UPGRADES.find((x) => x.id === uid)); return `<li style="color:${RARITIES[rarityIndex(u.rarity)].color}">${u.name}${n > 1 ? ' ×' + n : ''}</li>`; }).join('')
-        : '<li class="muted">None yet</li>';
-      buildGodDetail(body, g, ref, `<h3>Upgrades taken this run</h3><ul class="plain small">${list}</ul><button data-close>Close</button>`);
-      /** @type {HTMLElement} */ (body.querySelector('[data-close]')).onclick = () => game.closeManage(ref.state);
-    });
-    updateGodDetail(body, g, ref);
   }
 
   function renderDialogue() {
@@ -495,7 +479,6 @@ export function createApp(root, ref, hooks) {
 
     renderNav();
     renderSlots();
-    renderManage();
     renderDialogue();
     renderPactOffer();
     renderUpgradeOffer();
