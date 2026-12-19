@@ -79,7 +79,7 @@ describe('pact slot cap', () => {
   it('run 1 has no pact slots until Sekmeth is encountered, then one', () => {
     const s = createInitialState(1);
     expect(maxPacts(s)).toBe(0);
-    for (let i = 0; i < 3; i++) clickBone(s); // Sekmeth's intro opens
+    for (let i = 0; i < 10; i++) clickBone(s); // Sekmeth's intro opens (INTRO_CLICKS)
     expect(maxPacts(s)).toBe(1);
     while (s.run.dialogue) advanceDialogue(s);
     expect(s.run.pactOffer).toEqual(['sekmeth']); // the one slot is offered
@@ -129,7 +129,7 @@ describe('pacts and dialogue', () => {
   it('a new game has no pact; Sekmeth speaks after a few clicks and pauses time', () => {
     const s = createInitialState(1);
     expect(s.run.pacts).toEqual([]);
-    clickBone(s); clickBone(s);
+    for (let i = 0; i < 9; i++) clickBone(s);
     expect(s.run.dialogue).toBeNull();
     clickBone(s);
     expect(s.run.dialogue).toEqual({ id: 'sekmeth_intro', line: 0 });
@@ -138,7 +138,7 @@ describe('pacts and dialogue', () => {
   });
   it('finishing the dialogue offers a pact with only Sekmeth in run 1', () => {
     const s = createInitialState(1);
-    for (let i = 0; i < 3; i++) clickBone(s);
+    for (let i = 0; i < 10; i++) clickBone(s);
     while (s.run.dialogue) advanceDialogue(s);
     expect(s.run.pactOffer).toEqual(['sekmeth']);
     expect(pickPact(s, 'vyzemir')).toBe(false);

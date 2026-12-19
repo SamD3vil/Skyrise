@@ -1,7 +1,6 @@
 // @ts-check
-import { GODS, UNALIGNED } from '../data/gods.js';
+import { GODS } from '../data/gods.js';
 import { RESOURCES } from '../data/resources.js';
-import { RARITIES } from '../data/rarities.js';
 import { UPGRADES, stackLimit } from '../data/upgrades.js';
 import { STATS } from '../data/stats.js';
 import { DIALOGUES } from '../data/dialogue.js';
@@ -13,7 +12,8 @@ import { shimmerOdds } from '../core/shimmers.js';
 import { TICK_RATE } from '../core/constants.js';
 import * as game from '../core/game.js';
 import { exportString, importString } from '../core/save.js';
-import { portrait, godIcon } from './portrait.js';
+import { portrait } from './portrait.js';
+import { upgradeCard } from './upgradeCard.js';
 import { createInputGuard, screenKey } from './guard.js';
 import { attachTooltip, hideTooltip } from './tooltip.js';
 import { floatText } from './floatText.js';
@@ -374,15 +374,7 @@ export function createApp(root, ref, hooks) {
     rebuild('offer', offer ? offer.join(',') : '', () => {
       el('cards').replaceChildren(...(offer ?? []).map((id) => {
         const up = /** @type {NonNullable<typeof UPGRADES[number]>} */ (UPGRADES.find((u) => u.id === id));
-        const rar = RARITIES[rarityIndex(up.rarity)];
-        const god = godOf(up.god);
-        const c = document.createElement('div');
-        c.className = `card ${rar.id}`;
-        c.style.setProperty('--rarity', rar.color);
-        c.style.setProperty('--god', god.accent);
-        c.style.borderStyle = rar.border; // a distinct border per tier, not color alone
-        c.innerHTML = `<div class="rarity">${rar.name}</div><div class="name">${up.name}</div><div>${up.text}</div><div class="god"><span>${god.name}</span></div>`;
-        if (god !== UNALIGNED) c.querySelector('.god')?.prepend(godIcon(god)); // boons have no god icon
+        const c = upgradeCard(up);
         c.style.setProperty('--power', String(rarityIndex(up.rarity))); // 0 to 4: bigger burst for rarer cards
         c.onclick = () => { if (inputReady()) flourish('offer', c, () => game.pickUpgrade(ref.state, id)); };
         return c;

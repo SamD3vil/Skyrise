@@ -333,12 +333,19 @@ button:active:not(:disabled) { transform: scale(0.95); }
 .layout { grid-template-columns: minmax(0, 1fr); }
 /* Upgrades tab */
 .upg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
-.upg-card { display: grid; gap: 4px; padding: 10px 12px; background: var(--panel-2); border: 1px solid var(--border); border-left: 4px solid var(--rarity, var(--border)); border-radius: 6px; font-size: 0.9rem; align-content: start; }
-.upg-card.unseen { opacity: 0.55; border-left-color: var(--border); }
-.upg-head { display: flex; justify-content: space-between; gap: 8px; }
-.upg-name { color: var(--rarity, var(--muted)); font-size: 1rem; }
-.upg-n { font-family: var(--mono); color: var(--text); }
-.upg-rarity { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; }
+/* upgrade cards (shared builder in src/ui/upgradeCard.js) */
+.card.upgrade .name { color: var(--rarity); font-size: 1.15rem; }
+.card.upgrade .rarity { color: var(--rarity); font-size: 0.7rem; font-style: italic; text-transform: uppercase; letter-spacing: 0.12em; }
+.card.upgrade { grid-template-rows: auto 1fr auto auto; }
+.card.upgrade .foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+
+/* Upgrade cards here are the level-up card (same border, rarity, name, text and god pill), but
+   static: no hover lift, glow or shake. Those rules only match under `.cards`, which this grid is not in. */
+.upg-grid .card { padding: 12px; gap: 6px; font-size: 0.9rem; cursor: default; }
+.upg-grid .card:hover { background: var(--panel); }
+.upg-grid .card .name { font-size: 1rem; }
+.upg-grid .card .stack { font-size: 0.8rem; color: var(--text); }
+.upg-hidden { padding: 12px; border: 3px dashed var(--border); border-radius: 8px; color: var(--muted); opacity: 0.55; text-align: center; }
 
 /* Resources column: names left, numbers right-aligned, rate under the number */
 .resbar .strip-item { display: grid; grid-template-columns: 1fr auto; align-items: baseline; row-gap: 0; column-gap: 8px; }
@@ -352,7 +359,6 @@ button:active:not(:disabled) { transform: scale(0.95); }
 .slot.clickable:hover { border-color: var(--accent); }
 .slot.clickable:active { transform: scale(0.97); }
 .slot.clickable.inactive { cursor: default; opacity: 0.8; }
-.upg-card.mine { background: var(--panel); border-color: var(--rarity); }
 
 /* more breathing room at the sides; keep the fixed bits aligned with it */
 .pact-slots { left: 40px; }
