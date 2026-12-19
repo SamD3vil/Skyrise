@@ -10,7 +10,7 @@
 - Text-only god dialogue (see §7)
 - Meta currencies: Souls and Devotions
 - 5 upgrade rarities (Mortal to Cataclysmic)
-- About 40 god-themed upgrades with rarities
+- About 60 god-themed upgrades with rarities (about 15 per god)
 - One global meta-upgrade tree plus simple per-god permanent unlocks
 - Active Pacts panel (portraits open the Gods tab), and pact deepening (3 depth levels)
 - A tutorial run that grows to longer runs
@@ -33,11 +33,11 @@ Also resolved: resource availability, free roguelike-style pacts, placeholder re
 
 1. **Pact offers** (§3): how offers are drawn as the roster grows.
 2. **Deicide rules** (v2): how many gods must be slain, all or N such as 10 (see §3).
-3. **Upgrade themes** for each of the four gods (about 10 upgrades each).
+3. ~~Upgrade themes~~ (resolved by the 2026-12-18 upgrade rework, about 15 per god, see §4). Still open: the cards that need new mechanics.
 4. ~~God accent colors~~ (resolved, see §7b). Still open: **the gods' pronouns**.
 5. **Next meta upgrades** after The Pantheon.
 6. **Hub screen** contents for v1.
 7. ~~v1 ending~~ (resolved: Devotion ranks, Soul upgrades, delaying the apocalypse; see §5)
-8. **Pact ranks** (§3): final costs and bonuses once Ember and Whispers exist, and the full Devotion milestone list.
+8. **Pact depth** (§3): final costs, level requirements and bonuses once Ember and Whispers exist. **Devotion** (§3, §4): the full milestone list for 10 ranks, what each rank unlocks, and the talent tree (currency, perks).
 9. **Congregation** (§2f): final names, costs and rates, more rites, and followers for Ember and Whispers.
 10. **God flavor text** for the Gods tab (placeholders for now).

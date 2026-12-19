@@ -12,7 +12,7 @@
 | Resource | Gathering style | Favored by |
 |---|---|---|
 | **Bone** | Clicked by hand, then automated | Greed (hoards and multiplies it) |
-| **Ember** | Accrues on a timer / passive generation | Wrath (burns it for burst gains) |
+| **Ember** | Accrues passively, but only from Braziers (no free base rate), plus a **Stoke** click | Wrath (burns it for burst gains) |
 | **Whispers** | Appear at random and must be caught | Omens (surfaces them early and reveals more) |
 | ✅ **Shimmers** | Gambled: each click consumes 1 Bone for a random result (see below) | Luck (bends the odds) |
 
@@ -38,7 +38,7 @@ Placeholder proposal (names are not final):
 |---|---|---|
 | Bone | Click to dig | **Diggers**: +Bones per second |
 | Shimmers | Click to gamble (1 Bone) | **Auto-gamblers**: gamble on a timer, consuming Bones |
-| Ember | Passive base rate, plus a **Stoke** click for a temporary burst | **Braziers**: raise the passive rate |
+| Ember | **Stoke** click (flat gain at first, a temporary burst once income exists) | **Braziers**: raise the passive rate |
 | Whispers | Click to catch when one appears | **Listeners**: auto-catch a share, or make Whispers last longer |
 
 - 🟡 Standard idler pricing: `cost = base × 1.15^owned`.
@@ -50,13 +50,14 @@ Placeholder proposal (names are not final):
 1. ✅ **Resource availability:** once unlocked, a resource is **always available** (run 1: Bone and Shimmers; run 2+: all four after The Pantheon). A pact **boosts** its god's favored resource.
 2. **Bone.** Click = +1 Bone. Digger: cost 10 Bones, +0.5 Bone/s each.
 3. **Shimmers.** Auto-gambler: cost 5 Shimmers, one gamble per 2 s, consumes 1 Bone each, and idles when out of Bones.
-4. **Ember.** Passive base 0.5/s once unlocked. Brazier: cost 20 Ember, +0.25/s each. **Stoke**: a click with a 10 s cooldown that gives ×3 Ember for 5 s.
+4. ✅ **Ember.** No free passive income: the base rate is 0 and Ember comes from Braziers (cost 20 Ember, +0.25/s each). **Stoke** is a click with a 10 s cooldown. While the rate is 0 it gives a flat 5 Ember, so the player can reach the first Brazier (about 4 clicks, 40 s). Once there is income, it is a ×3 burst for 5 s on the *whole* rate (base plus Braziers). The cooldown starts at the click, so a 5 s burst leaves 5 s of cooldown after it. Upgrades can still add passive Ember (`emberRate`).
 5. **Whispers.** One spawns every 20–40 s at a random spot in a "whisper field", lasts 6 s, and gives 3 Whispers when caught. Listener: cost 5 Whispers, +10% chance to auto-catch a spawn (capped).
 6. **Cost growth** for all automation: `cost = base × 1.15^owned`.
 7. **Fractions and display.** Hold decimals internally, show whole numbers, abbreviate large numbers (1.2K).
 8. **Conversion.** None in v1, except Shimmers consuming Bones.
 9. ✅ **Pacts are free** (see §3).
-10. **Shop reveal rule.** An automation appears in the shop once the player has half its cost, so the UI isn't cluttered in run 1.
+10. **Shop reveal rule.** An automation or rite appears in the shop once the player has half its cost, so the UI isn't cluttered in run 1. A rite also shows its follower requirement. Exception: Sekmeth's Digger intro reveals the Congregation and puts the Digger on offer at once.
+11. **Whisper details.** Spawns are 20–40 s apart (start to start, seeded RNG; the first one is 20–40 s into the run) and fade after 6 s. Each Listener rolls once when a Whisper appears, and a success catches it at once. Auto-catch is capped at 90%. The Whispers per-second figure counts only Listener catches.
 
 ### 2e. XP and levels (✅ accepted as the starting point, values to be tuned)
 
@@ -71,7 +72,7 @@ Placeholder proposal (names are not final):
 | Whispers | 5 | Rare and you must catch them |
 | Shimmers | 3 | At 0.55 Shimmers per Bone, a gamble yields about 1.65 XP per Bone vs. 1 for banking it |
 
-**Level cost (✅ retune approved, 🟡 parameters to be tuned with the simulation):** `xpToNext(L) = round(65 × 1.45^(L−1))` (tuned with the simulation: run 1 lands 7–8 level-ups, the first at 12.7–16 s, early gaps 15–24 s). The 10-minute run lands 10–11 level-ups, but its last gaps (114 s and 143 s) are too long. 🟡 A possible fix is easing the growth to about 1.25–1.3 after level 6. It is **not added yet**: the simulated player owns only one Digger, so its income stalls unrealistically. Revisit it with real play and more content. The earlier values (10 and ×1.3) produced about 18 level-ups in the 5-minute tutorial instead of 6 to 8. Late levels need a gentler curve and will be tuned separately once real content exists.
+**Level cost (✅ retune approved, 🟡 parameters to be tuned with the simulation):** `xpToNext(L) = round(65 × 1.45^(L−1))` (tuned with the simulation: run 1 lands 7–8 level-ups, the first at 12.7–16 s, early gaps 15–24 s). After the upgrade rework the 10-minute run lands 9–10 level-ups (10–11 before it), but its last gaps (about 110–145 s) are too long. 🟡 A possible fix is easing the growth to about 1.25–1.3 after level 6. It is **not added yet**: the simulated player owns only one Digger, so its income stalls unrealistically. Revisit it with real play and more content. The earlier values (10 and ×1.3) produced about 18 level-ups in the 5-minute tutorial instead of 6 to 8. Late levels need a gentler curve and will be tuned separately once real content exists.
 
 | Level | 1 | 3 | 5 | 7 | 10 |
 |---|---|---|---|---|---|
