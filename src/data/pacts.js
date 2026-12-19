@@ -1,14 +1,15 @@
 // @ts-check
-/** Pact depth rules (GAME_CONCEPT §3 "Pact ranks"). Costs are in the god's favored resource. */
-export const MAX_PACT_RANK = 3;
-/** Cost to deepen a pact TO this rank (rank 1 is the free pact). */
-export const DEEPEN_COSTS = { 2: 100, 3: 400 };
 /**
- * Devotion milestones (ids from data/devotion.js) that must ALL be earned before a rank
- * can be bought. Placeholder for rank 3; the full milestone list is still open in the doc.
- * @type {Record<number, string[]>}
+ * Pact Depth rules (§3 "Pact Depth"). Depth is in-run; Devotion Rank is permanent (data/devotion.js).
+ * Each god's `depths[i].requires` (data/gods.js) is the list of requirements to deepen TO depth i+1,
+ * built from the constructors below. To add a requirement type, add a constructor here and a case in
+ * `checkRequirement` (core/pacts.js). Placeholder numbers (🟡). Not built yet: 'capacity' (1 free Pact Capacity).
+ * @typedef {{ type: 'resource', amount: number } | { type: 'devotion', rank: number } | { type: 'level', level: number }} Requirement
  */
-export const RANK_REQUIREMENTS = {
-  2: ['first_pact', 'complete_run'],
-  3: ['deepen_rank2', 'complete_3_runs'],
-};
+export const MAX_PACT_DEPTH = 3;
+/** Pay this much of the god's favored resource. @param {number} amount @returns {Requirement} */
+export const costReq = (amount) => ({ type: 'resource', amount });
+/** The god's Devotion Rank must be at least this. @param {number} rank @returns {Requirement} */
+export const devotionReq = (rank) => ({ type: 'devotion', rank });
+/** The run must have reached this level. @param {number} level @returns {Requirement} */
+export const levelReq = (level) => ({ type: 'level', level });

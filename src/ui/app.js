@@ -5,7 +5,7 @@ import { UPGRADES, stackLimit } from '../data/upgrades.js';
 import { STATS } from '../data/stats.js';
 import { DIALOGUES } from '../data/dialogue.js';
 import { MILESTONES } from '../data/devotion.js';
-import { MAX_PACT_RANK, DEEPEN_COSTS, RANK_REQUIREMENTS } from '../data/pacts.js';
+import { MAX_PACT_DEPTH } from '../data/pacts.js';
 import { describeStat } from '../core/modifiers.js';
 import { xpToNext } from '../core/xp.js';
 import { shimmerOdds } from '../core/shimmers.js';
@@ -63,11 +63,13 @@ export function createApp(root, ref, hooks) {
     <div class="tab" data-tab="upgrades" data-el="tabupg"></div>
     <div class="tab" data-tab="gods" data-el="tabgods"></div>
     </div>
-    <aside class="resbar panel"><h2>Resources</h2><div class="strip-res" data-el="stripres"></div></aside>
+    <aside class="resbar panel"><h2>Resources</h2><div class="strip-res" data-el="stripres"></div>
+      <hr class="res-sep" data-el="soulssep">
+      <div class="strip-item souls-item" data-el="soulsbox"><span class="who">${iconHtml('souls', 'Souls')}<span class="lbl">Souls</span></span><b data-el="souls"></b><span class="rate" data-el="soulsplus"></span><span class="next" data-el="soulsnext"></span></div>
+    </aside>
     </div>
   </div>
   <div class="pact-slots" data-el="slots"></div>
-  <div class="souls-box" data-el="soulsbox">${iconHtml('souls', 'Souls')}<span class="lbl">Souls</span><b data-el="souls"></b><span class="plus" data-el="soulsplus"></span><span class="next" data-el="soulsnext"></span></div>
   <div class="doom"><span class="label">Doom</span><div class="track"><div class="fill" data-el="doomfill"></div></div><span class="time" data-el="doomtime"></span></div>
 
   <div class="overlay vn" data-el="vn">
@@ -297,7 +299,7 @@ export function createApp(root, ref, hooks) {
   function renderSlots() {
     const run = ref.state.run;
     const max = game.maxPacts(ref.state);
-    rebuild('slots', `${max}|` + run.pacts.map((id) => id + run.ranks[id]).join(','), () => {
+    rebuild('slots', `${max}|` + run.pacts.map((id) => id + run.depths[id]).join(','), () => {
       hideTooltip();
       const slots = el('slots');
       slots.replaceChildren();
@@ -311,8 +313,8 @@ export function createApp(root, ref, hooks) {
         if (id) {
           const g = godOf(id);
           slot.append(portrait(g, 'fill'));
-          slot.insertAdjacentHTML('beforeend', `<div class="slot-info"><span class="slot-name" style="color:${g.accent}">${g.name}</span>${pips(run.ranks[id] ?? 1)}</div>`);
-          attachTooltip(slot, () => `<div class="tip-title" style="color:${g.accent}">${g.name}</div><div class="tip-sub">${g.domain} · rank ${game.pactRank(ref.state, id)} of ${MAX_PACT_RANK}</div>${g.ranks.slice(0, game.pactRank(ref.state, id)).map((r, n) => `<div>R${n + 1}: ${r.text}</div>`).join('')}`);
+          slot.insertAdjacentHTML('beforeend', `<div class="slot-info"><span class="slot-name" style="color:${g.accent}">${g.name}</span>${pips(run.depths[id] ?? 1)}</div>`);
+          attachTooltip(slot, () => `<div class="tip-title" style="color:${g.accent}">${g.name}</div><div class="tip-sub">${g.domain} · depth ${game.pactDepth(ref.state, id)} of ${MAX_PACT_DEPTH}</div>${g.depths.slice(0, game.pactDepth(ref.state, id)).map((r, n) => `<div>D${n + 1}: ${r.text}</div>`).join('')}`);
           // The portrait itself opens that god on the Gods tab.
           slot.classList.add('clickable');
           slot.setAttribute('role', 'button');
@@ -361,7 +363,7 @@ export function createApp(root, ref, hooks) {
         const c = document.createElement('div');
         c.className = 'card god-card';
         c.append(portrait(g, 'big'));
-        c.insertAdjacentHTML('beforeend', `<div class="name">${g.name}</div><div class="muted">${g.domain} · ${g.species}</div><div class="hint">Complexity: ${g.complexity}</div><div class="hint">${g.qualifiers.join(', ')}</div><div class="bonus"><span class="muted">Pact bonus</span><br>${g.ranks[0].text}</div>`);
+        c.insertAdjacentHTML('beforeend', `<div class="name">${g.name}</div><div class="muted">${g.domain} · ${g.species}</div><div class="hint">Complexity: ${g.complexity}</div><div class="hint">${g.qualifiers.join(', ')}</div><div class="bonus"><span class="muted">Pact bonus</span><br>${g.depths[0].text}</div>`);
         c.onclick = () => { if (inputReady()) { c.style.setProperty('--rarity', g.accent); flourish('pact', c, () => game.pickPact(ref.state, id)); } };
         return c;
       }));
@@ -449,9 +451,14 @@ export function createApp(root, ref, hooks) {
 
     // Soul projection (game time only, so it follows pauses and timer extensions)
     const sp = soulProjection(run.tick, game.durationTicks(s));
+    // Souls are hidden on run 1 (the tutorial run); the divider goes with them
+    const soulsHidden = run.number === 1;
+    el('soulsbox').toggleAttribute('hidden', soulsHidden);
+    el('soulssep').toggleAttribute('hidden', soulsHidden);
     el('souls').textContent = String(s.meta.souls);
     el('soulsplus').textContent = `(+${sp.now})`;
-    el('soulsnext').textContent = sp.nextAtSeconds === null ? '' : `next Soul in ${clock(sp.secondsUntilNext)}`;
+    // Shown even past the run's end: the timer is run time, so it still says when the next Soul would come
+    el('soulsnext').textContent = `next Soul in ${clock(sp.secondsUntilNext)}`;
 
     // Doom timer
     const remaining = game.remainingSeconds(s);

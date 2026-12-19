@@ -17,7 +17,7 @@ import { soulsAtTick } from './souls.js';
 import { revealEntries, riteDef } from './congregation.js';
 
 export { buyFollower, buyRite, riteStatus } from './congregation.js';
-export { deepenPact, deepenStatus, maxPactRank, devotionRank, pactRank } from './pacts.js';
+export { deepenPact, deepenStatus, devotionRank, pactDepth } from './pacts.js';
 import { RARITIES, TUTORIAL_RARITIES } from '../data/rarities.js';
 import { UNALIGNED } from '../data/gods.js';
 
@@ -57,9 +57,9 @@ export function activeModifiers(s) {
   const out = [];
   for (const id of s.run.pacts) {
     const god = GODS.find((g) => g.id === id);
-    // Ranks are cumulative: rank N grants the bonuses of ranks 1..N.
-    for (let rank = 1; rank <= (s.run.ranks[id] ?? 1); rank++) {
-      for (const m of god?.ranks[rank - 1]?.mods ?? []) out.push({ ...m, source: { type: 'pact', id, name: `${god?.name}, rank ${rank}` } });
+    // Depths are cumulative: depth N grants the bonuses of depths 1..N.
+    for (let depth = 1; depth <= (s.run.depths[id] ?? 1); depth++) {
+      for (const m of god?.depths[depth - 1]?.mods ?? []) out.push({ ...m, source: { type: 'pact', id, name: `${god?.name}, depth ${depth}` } });
     }
   }
   for (const id of Object.keys(s.run.rites)) {
@@ -323,7 +323,7 @@ export function advanceDialogue(s) {
 export function pickPact(s, id) {
   if (!s.run.pactOffer || !s.run.pactOffer.includes(id)) return false;
   s.run.pacts.push(id);
-  s.run.ranks[id] = 1; // rank 1 is the free pact
+  s.run.depths[id] = 1; // depth 1 is the free pact
   awardMilestones(s, 'pact', [id]); // first pact: earned immediately
   s.run.pactOffer = null;
   s.run.lastPopupTick = s.run.tick;

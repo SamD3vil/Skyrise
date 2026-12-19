@@ -2,7 +2,7 @@
 // Save system: localStorage JSON envelope { version, savedAt, state } + migrations.
 
 export const SAVE_KEY = 'skyrise.save';
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 const EXPORT_PREFIX = 'SKYRISE1:';
 
 /**
@@ -28,6 +28,13 @@ export const MIGRATIONS = {
   // v5 → v6: time of the last pop-up, for the time-based Digger intro.
   // v6 → v7: the Upgrades codex remembers every upgrade you have been offered (permanent).
   // v7 → v8: Ember (Stoke) and Whispers (spawn field).
+  // v8 → v9: pact "rank" became pact "depth" (run.ranks → run.depths). The "deepen_rank2" milestone
+  // became "deepen_depth2".
+  8: (e) => {
+    const { ranks, ...run } = e.state.run;
+    const devotion = Object.fromEntries(Object.entries(e.state.meta?.devotion ?? {}).map(([g, ids]) => [g, /** @type {string[]} */ (ids).map((id) => (id === 'deepen_rank2' ? 'deepen_depth2' : id))]));
+    return { ...e, state: { ...e.state, meta: { ...e.state.meta, devotion }, run: { ...run, depths: ranks ?? {} } } };
+  },
   7: (e) => ({ ...e, state: { ...e.state, run: { ...e.state.run, stoke: { until: 0, readyAt: 0 }, whisper: { next: null, spawn: null } } } }),
   6: (e) => {
     const run = e.state.run;
@@ -41,7 +48,7 @@ export const MIGRATIONS = {
     return { ...e, state: { ...e.state, run: { ...run, followers: {}, rites: {}, revealed: {}, congregation: later, diggerIntroDone: later, acc: { gamble: 0 } } } };
   },
   3: (e) => {
-    const godRuns = Object.fromEntries(Object.entries(e.state.meta.devotion ?? {}).filter(([, ids]) => /** @type {string[]} */ (ids).includes('complete_run')).map(([g]) => [g, 1]));
+    const godRuns = Object.fromEntries(Object.entries(e.state.meta?.devotion ?? {}).filter(([, ids]) => /** @type {string[]} */ (ids).includes('complete_run')).map(([g]) => [g, 1]));
     return { ...e, state: { ...e.state, meta: { ...e.state.meta, godRuns } } };
   },
 };

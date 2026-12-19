@@ -149,12 +149,11 @@ textarea { width: 100%; min-height: 120px; background: var(--bg); color: var(--t
 
 .souls-line { position: fixed; right: 16px; bottom: 64px; z-index: 5; font-size: 0.85rem; color: var(--muted); background: rgba(5, 4, 7, 0.7); padding: 3px 8px; border-radius: 4px; }
 
-/* Souls resource box, bottom right above the doom bar */
-.souls-box { position: fixed; right: 16px; bottom: 66px; z-index: 5; display: flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; font-size: 0.9rem; cursor: help; }
-.souls-box b { font-family: var(--mono); font-size: 1.15rem; font-weight: normal; }
-.souls-box .plus { color: #6fbf73; font-family: var(--mono); }
-.souls-box .next { color: var(--muted); font-size: 0.8rem; border-left: 1px solid var(--border); padding-left: 8px; }
-.souls-box .next:empty { display: none; }
+/* Souls: a meta currency, listed under the normal resources in the Resources column, below a divider */
+.res-sep { border: 0; border-top: 1px solid var(--border); margin: 12px 0 10px; }
+.souls-item { cursor: help; }
+.resbar .souls-item[hidden], .resbar .res-sep[hidden] { display: none; }
+.resbar .souls-item .next { grid-column: 1; grid-row: 2; text-align: right; color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
 
 /* resource icon placeholders */
 .res-icon { --c: #888; display: inline-grid; place-items: center; width: 1.15em; height: 1.15em; vertical-align: -0.2em; border-radius: 3px; background: color-mix(in srgb, var(--c) 30%, #0a090c); border: 1px solid var(--c); color: var(--c); font-size: 0.75em; line-height: 1; margin-right: 0.55em; }
@@ -362,7 +361,6 @@ button:active:not(:disabled) { transform: scale(0.95); }
 
 /* more breathing room at the sides; keep the fixed bits aligned with it */
 .pact-slots { left: 40px; }
-.souls-box { right: 40px; }
 .doom { padding: 0 40px; }
 
 /* Gods tab: full-width detail panel with its own tabs */
@@ -404,3 +402,16 @@ button:active:not(:disabled) { transform: scale(0.95); }
 .whisper-orb.paused { animation-play-state: paused; }
 .action .whisper-orb { width: 36px; padding: 0; }
 @keyframes whisperfade { from { opacity: 1; transform: translate(-50%, -50%) scale(1); } to { opacity: 0.15; transform: translate(-50%, -50%) scale(0.6); } }
+
+/* Pact sub-tab: depth bonus list and the Deepen requirements checklist */
+.depth-list { display: grid; gap: 6px; margin-bottom: 16px; }
+.depth-list li.got { color: var(--text); }
+.checklist { display: grid; gap: 2px; }
+.checklist li.ok { color: #6fbf73; }
+.checklist li.no { color: #c0574d; }
+
+/* Devotion ladder: milestone title on its own line, details smaller and muted below it */
+.ms-item { margin-top: 6px; }
+.ms-item .ms-name { font-weight: 600; font-size: 1rem; }
+.ms-item.done .ms-name { color: #6fbf73; }
+.ms-item .ms-text { margin: 2px 0 0 1.4em; color: var(--muted); font-size: 0.82rem; }

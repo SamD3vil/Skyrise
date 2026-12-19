@@ -1,62 +1,81 @@
 // @ts-check
-// Pact ranks and Devotion. Pure functions over the state; no DOM.
+// Pact Depth (in-run) and Devotion Rank (permanent). Pure functions over the state; no DOM.
+// Depth reads Devotion Rank, never the reverse (§3).
 import { GODS } from '../data/gods.js';
 import { RESOURCES } from '../data/resources.js';
-import { MILESTONES } from '../data/devotion.js';
-import { MAX_PACT_RANK, DEEPEN_COSTS, RANK_REQUIREMENTS } from '../data/pacts.js';
+import { MILESTONES, MAX_DEVOTION_RANK } from '../data/devotion.js';
+import { MAX_PACT_DEPTH } from '../data/pacts.js';
 
 /** @typedef {import('./state.js').GameState} GameState */
+/** @typedef {import('../data/pacts.js').Requirement} Requirement */
 
-/** Devotion rank = milestones earned with this god. @param {GameState} s @param {string} godId */
+/**
+ * Devotion Rank (1 to 10): the highest rank whose milestones, and those of every rank below it,
+ * are all earned. Ranks with no milestone defined yet cannot be reached (§4: list still open).
+ * @param {GameState} s @param {string} godId
+ */
 export function devotionRank(s, godId) {
-  return (s.meta.devotion[godId] ?? []).length;
-}
-
-/** Milestones still missing before `rank` can be bought. @param {GameState} s @param {string} godId @param {number} rank */
-export function missingMilestones(s, godId, rank) {
   const have = s.meta.devotion[godId] ?? [];
-  return (RANK_REQUIREMENTS[rank] ?? []).filter((id) => !have.includes(id));
-}
-
-/** Highest pact rank unlocked: each rank needs all its milestones, and the ranks below it. @param {GameState} s @param {string} godId */
-export function maxPactRank(s, godId) {
   let rank = 1;
-  while (rank < MAX_PACT_RANK && missingMilestones(s, godId, rank + 1).length === 0) rank++;
+  while (rank < MAX_DEVOTION_RANK) {
+    const next = MILESTONES.filter((m) => m.rank === rank + 1);
+    if (!next.length || !next.every((m) => have.includes(m.id))) break;
+    rank++;
+  }
   return rank;
 }
 
-/** @param {GameState} s @param {string} godId */
-export const pactRank = (s, godId) => s.run.ranks[godId] ?? 0;
+/** This god's pact depth this run (0 = no pact). @param {GameState} s @param {string} godId */
+export const pactDepth = (s, godId) => s.run.depths[godId] ?? 0;
 
 /**
- * Everything the Gods tab needs about deepening. `reasons` lists every blocker
- * (empty = can deepen). @param {GameState} s @param {string} godId
+ * One requirement, checked: its label, whether it is met, and the numbers behind it.
+ * @param {GameState} s @param {string} godId @param {Requirement} req
+ * @returns {{ label: string, ok: boolean, have: number, need: number }}
+ */
+export function checkRequirement(s, godId, req) {
+  const god = GODS.find((g) => g.id === godId);
+  switch (req.type) {
+    case 'resource': {
+      const res = RESOURCES.find((r) => r.id === god?.favoredResource);
+      const have = res ? Math.floor(s.run.resources[res.id] ?? 0) : 0;
+      return { label: `${req.amount} ${res?.name ?? 'resource'}`, ok: !!res?.gatherable && have >= req.amount, have, need: req.amount };
+    }
+    case 'devotion': {
+      const have = devotionRank(s, godId);
+      return { label: `Devotion Rank ${req.rank}`, ok: have >= req.rank, have, need: req.rank };
+    }
+    case 'level':
+      return { label: `Level ${req.level}`, ok: s.run.level >= req.level, have: s.run.level, need: req.level };
+  }
+}
+
+/**
+ * Everything the Pact sub-tab needs about deepening. `requirements` is the checklist (one entry
+ * per requirement of the next depth, in data order); `reasons` lists the labels not yet met, or
+ * why deepening is impossible (empty = can deepen). @param {GameState} s @param {string} godId
  */
 export function deepenStatus(s, godId) {
   const god = GODS.find((g) => g.id === godId);
-  const rank = pactRank(s, godId);
-  const resource = RESOURCES.find((r) => r.id === god?.favoredResource);
-  const nextRank = rank + 1;
-  const atMax = rank >= MAX_PACT_RANK;
-  const cost = atMax ? 0 : DEEPEN_COSTS[/** @type {2 | 3} */ (nextRank)];
-  const have = resource ? s.run.resources[resource.id] : 0;
+  const depth = pactDepth(s, godId);
+  const nextDepth = depth + 1;
+  const atMax = depth >= MAX_PACT_DEPTH;
+  const reqs = depth === 0 || atMax ? [] : god?.depths[depth]?.requires ?? [];
+  const requirements = reqs.map((r) => ({ ...checkRequirement(s, godId, r), type: r.type }));
   /** @type {string[]} */ const reasons = [];
-  if (rank === 0) reasons.push('No pact with this god');
-  else if (atMax) reasons.push('Max rank');
-  else {
-    if (!resource?.gatherable) reasons.push('Resource not available yet');
-    if (rank >= maxPactRank(s, godId)) reasons.push(`Requires: ${missingMilestones(s, godId, nextRank).map((id) => MILESTONES.find((m) => m.id === id)?.name ?? id).join(', ')}`);
-    if (resource?.gatherable && have < cost) reasons.push('Not enough resource');
-  }
-  return { rank, nextRank, cost, resource: resource?.id ?? '', have, maxRank: maxPactRank(s, godId), reasons, canDeepen: reasons.length === 0 };
+  if (depth === 0) reasons.push('No pact with this god');
+  else if (atMax) reasons.push('Max depth');
+  else for (const r of requirements) if (!r.ok) reasons.push(r.label);
+  const cost = /** @type {Requirement | undefined} */ (reqs.find((r) => r.type === 'resource'));
+  return { depth, nextDepth, requirements, resource: god?.favoredResource ?? '', cost: cost?.type === 'resource' ? cost.amount : 0, reasons, canDeepen: reasons.length === 0 };
 }
 
-/** Pay the favored resource (never XP) and raise the rank. @param {GameState} s @param {string} godId @returns {boolean} */
+/** Pay the resource cost (never XP) and raise the depth. @param {GameState} s @param {string} godId @returns {boolean} */
 export function deepenPact(s, godId) {
   const st = deepenStatus(s, godId);
   if (!st.canDeepen) return false;
   s.run.resources[st.resource] -= st.cost;
-  s.run.ranks[godId] = st.nextRank;
+  s.run.depths[godId] = st.nextDepth;
   awardMilestones(s, 'deepen', [godId]);
   return true;
 }

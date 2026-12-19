@@ -8,7 +8,7 @@ import { RESOURCES } from '../data/resources.js';
  *   xp: number, level: number, pendingPicks: number, offer: string[] | null,
  *   upgrades: Record<string, number>, pacts: string[], ended: boolean, soulsEarned: number,
  *   pactOffer: string[] | null, pactOffersMade: number, dialogue: { id: string, line: number } | null,
- *   clicks: number, introDone: boolean, ranks: Record<string, number>, manage: string | null,
+ *   clicks: number, introDone: boolean, depths: Record<string, number>, manage: string | null,
  *   newMilestones: { god: string, id: string }[],
  *   followers: Record<string, number>, rites: Record<string, boolean>, revealed: Record<string, boolean>,
  *   congregation: boolean, diggerIntroDone: boolean, lastPopupTick: number, acc: { gamble: number },
@@ -34,7 +34,7 @@ export function createRun(runNumber) {
     pactOffersMade: 0, // 0 = none yet, 1 = first (run start), 2 = second (level 5)
     dialogue: null, // { id, line } while a conversation is showing (pauses game time)
     clicks: 0, // gather actions this run; triggers the run 1 intro
-    ranks: {}, // god id → pact rank (1 to 3) for this run
+    depths: {}, // god id → pact depth (1 to 3) for this run
     manage: null, // unused since the Manage modal was removed (pact portraits open the Gods tab); always null, kept so the save shape is unchanged
     newMilestones: [], // Devotion milestones earned when this run ended
     followers: {}, // Congregation: follower id → owned

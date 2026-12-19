@@ -15,7 +15,7 @@ function play(seed = 5) {
   s.run.diggerIntroDone = true;
   s.run.pactOffersMade = 2;
   s.run.pacts = ['sekmeth'];
-  s.run.ranks = { sekmeth: 1 };
+  s.run.depths = { sekmeth: 1 };
   s.run.congregation = true;
   return s;
 }

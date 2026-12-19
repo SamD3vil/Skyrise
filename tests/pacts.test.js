@@ -1,106 +1,163 @@
 import { describe, it, expect } from 'vitest';
 import { createInitialState, createRun } from '../src/core/state.js';
 import { stat, activeModifiers, endRun, startNewRun, pickPact, isPaused, tick, gain } from '../src/core/game.js';
-import { deepenStatus, deepenPact, maxPactRank, devotionRank, awardMilestones } from '../src/core/pacts.js';
-import { DEEPEN_COSTS } from '../src/data/pacts.js';
+import { deepenStatus, deepenPact, devotionRank, awardMilestones } from '../src/core/pacts.js';
+import { GODS } from '../src/data/gods.js';
 import { MILESTONES } from '../src/data/devotion.js';
 import { xpToNext } from '../src/core/xp.js';
 import { expectedShimmers } from '../src/core/shimmers.js';
 import { migrate, SAVE_VERSION } from '../src/core/save.js';
 
-/** Run state with a pact at rank 1, past the intro. */
+/** Run state with a pact at depth 1, past the intro. */
 function withPact(god = 'sekmeth') {
   const s = createInitialState(1);
   s.run.introDone = true;
   s.run.diggerIntroDone = true;
   s.run.pactOffersMade = 2;
   s.run.pacts = [god];
-  s.run.ranks = { [god]: 1 };
+  s.run.depths = { [god]: 1 };
   return s;
 }
 const fullDevotion = (s, god) => { s.meta.devotion[god] = MILESTONES.map((m) => m.id); };
+/** Everything depth 2 needs: Devotion Rank 2, level 5, 100 of the favored resource. */
+const readyForDepth2 = (s, god = 'sekmeth', res = 'shimmers') => { s.meta.devotion[god] = ['first_pact', 'complete_3_runs']; s.run.level = 5; s.run.resources[res] = 100; };
 
-describe('pact rank bonuses', () => {
-  it('rank 1 applies immediately, labeled by source', () => {
+describe('pact depth bonuses', () => {
+  it('depth 1 applies immediately, labeled by source', () => {
     const s = withPact();
     expect(stat(s, 'shimmerHit').value).toBeCloseTo(0.55);
-    expect(activeModifiers(s).map((m) => m.source.name)).toEqual(['Sekmeth, rank 1']);
+    expect(activeModifiers(s).map((m) => m.source.name)).toEqual(['Sekmeth, depth 1']);
   });
-  it('ranks are cumulative', () => {
+  it('depths are cumulative', () => {
     const s = withPact();
-    s.run.ranks.sekmeth = 3;
+    s.run.depths.sekmeth = 3;
     expect(stat(s, 'shimmerHit').value).toBeCloseTo(0.55);
     expect(stat(s, 'shimmerCrit').value).toBeCloseTo(0.1);
     expect(stat(s, 'shimmerCritAmount').value).toBe(4);
-    // ~0.95 Shimmers per Bone at rank 3
+    // ~0.95 Shimmers per Bone at depth 3
     expect(expectedShimmers(stat(s, 'shimmerHit').value, stat(s, 'shimmerCrit').value, 4)).toBeCloseTo(0.95);
-    expect(stat(s, 'shimmerHit').breakdown.map((m) => m.source.name)).toEqual(['Sekmeth, rank 1']);
+    expect(stat(s, 'shimmerHit').breakdown.map((m) => m.source.name)).toEqual(['Sekmeth, depth 1']);
   });
-  it('multiplier ranks multiply (Vyzemir)', () => {
+  it('multiplier depths multiply (Vyzemir)', () => {
     const s = withPact('vyzemir');
-    s.run.ranks.vyzemir = 3;
+    s.run.depths.vyzemir = 3;
     expect(stat(s, 'boneClick').value).toBeCloseTo(4.5);
   });
-  it('pact picks start at rank 1', () => {
+  it('pact picks start at depth 1', () => {
     const s = createInitialState(2);
     s.run.introDone = true;
     s.run.pactOffer = ['sekmeth'];
     pickPact(s, 'sekmeth');
-    expect(s.run.ranks).toEqual({ sekmeth: 1 });
+    expect(s.run.depths).toEqual({ sekmeth: 1 });
   });
 });
 
 describe('deepening', () => {
-  it('costs the favored resource only, never XP', () => {
+  it('costs the favored resource only, never XP, and needs the level', () => {
     const s = withPact();
-    fullDevotion(s, 'sekmeth');
-    s.run.resources.shimmers = 150;
+    readyForDepth2(s);
     s.run.xp = 5;
     expect(deepenPact(s, 'sekmeth')).toBe(true);
-    expect(s.run.ranks.sekmeth).toBe(2);
-    expect(s.run.resources.shimmers).toBe(150 - DEEPEN_COSTS[2]);
-    expect(s.run.xp).toBe(5);
-    s.run.resources.shimmers = 400;
-    deepenPact(s, 'sekmeth');
-    expect(s.run.ranks.sekmeth).toBe(3);
+    expect(s.run.depths.sekmeth).toBe(2);
     expect(s.run.resources.shimmers).toBe(0);
-    expect(deepenStatus(s, 'sekmeth').reasons).toEqual(['Max rank']);
+    expect(s.run.xp).toBe(5);
+    expect(deepenStatus(s, 'sekmeth').nextDepth).toBe(3);
   });
-  it('rank 2 needs First pact AND Complete a run; rank 3 needs Deepen AND Complete 3 runs', () => {
+  it('depth 2 checklist: resource, Devotion Rank, run level, each ticked on its own', () => {
     const s = withPact();
-    s.run.resources.shimmers = 1000;
-    expect(maxPactRank(s, 'sekmeth')).toBe(1);
-    expect(deepenStatus(s, 'sekmeth').reasons).toEqual(['Requires: First pact, Complete a run']);
+    let st = deepenStatus(s, 'sekmeth');
+    expect(st.requirements.map((r) => [r.type, r.ok])).toEqual([['resource', false], ['devotion', false], ['level', false]]);
+    expect(st.requirements.map((r) => r.label)).toEqual(['100 Shimmers', 'Devotion Rank 2', 'Level 5']);
+    expect(st.reasons).toEqual(['100 Shimmers', 'Devotion Rank 2', 'Level 5']);
+    s.run.resources.shimmers = 100;
+    expect(deepenStatus(s, 'sekmeth').requirements.map((r) => r.ok)).toEqual([true, false, false]);
+    s.run.level = 5;
+    expect(deepenStatus(s, 'sekmeth').requirements.map((r) => r.ok)).toEqual([true, false, true]);
     expect(deepenPact(s, 'sekmeth')).toBe(false);
-    s.meta.devotion.sekmeth = ['first_pact'];
-    expect(maxPactRank(s, 'sekmeth')).toBe(1); // one is not enough
+    s.meta.devotion.sekmeth = ['first_pact', 'complete_3_runs'];
+    st = deepenStatus(s, 'sekmeth');
+    expect(st.reasons).toEqual([]);
+    expect(st.canDeepen).toBe(true);
+  });
+  it('level is a hard gate: resource and Devotion Rank alone are not enough', () => {
+    const s = withPact();
+    readyForDepth2(s);
+    s.run.level = 4;
+    expect(deepenStatus(s, 'sekmeth').reasons).toEqual(['Level 5']);
     expect(deepenPact(s, 'sekmeth')).toBe(false);
-    s.meta.devotion.sekmeth.push('complete_run');
-    expect(maxPactRank(s, 'sekmeth')).toBe(2);
-    expect(deepenPact(s, 'sekmeth')).toBe(true); // earns "Deepen the pact" itself
-    expect(s.meta.devotion.sekmeth).toContain('deepen_rank2');
-    expect(deepenStatus(s, 'sekmeth').reasons).toEqual(['Requires: Complete 3 runs']);
-    expect(deepenPact(s, 'sekmeth')).toBe(false);
-    s.meta.devotion.sekmeth.push('complete_3_runs');
-    expect(maxPactRank(s, 'sekmeth')).toBe(3);
+    expect(s.run.resources.shimmers).toBe(100);
+  });
+  it('requirements are owned by the god depth data (a new one is checked too)', () => {
+    const god = GODS.find((g) => g.id === 'sekmeth');
+    const saved = god.depths[1].requires;
+    god.depths[1].requires = [{ type: 'level', level: 2 }];
+    const s = withPact();
+    expect(deepenStatus(s, 'sekmeth').reasons).toEqual(['Level 2']);
+    s.run.level = 2;
     expect(deepenPact(s, 'sekmeth')).toBe(true);
+    expect(s.run.resources.shimmers).toBe(0); // no resource line, nothing paid
+    god.depths[1].requires = saved;
   });
-  it('is blocked without enough resource, with a reason', () => {
+  it('depth 3 needs 400, Devotion Rank 4 and level 10; max depth and no pact give their own reason', () => {
     const s = withPact();
-    fullDevotion(s, 'sekmeth');
-    s.run.resources.shimmers = 99;
-    expect(deepenStatus(s, 'sekmeth').reasons).toEqual(['Not enough resource']);
-    expect(deepenPact(s, 'sekmeth')).toBe(false);
+    s.run.depths.sekmeth = 2;
+    expect(deepenStatus(s, 'sekmeth').requirements.map((r) => r.label)).toEqual(['400 Shimmers', 'Devotion Rank 4', 'Level 10']);
+    s.run.depths.sekmeth = 3;
+    expect(deepenStatus(s, 'sekmeth').reasons).toEqual(['Max depth']);
+    expect(deepenStatus(s, 'vyzemir').reasons).toEqual(['No pact with this god']);
   });
-  it('Garrak and Aoqaa can now be deepened with Ember and Whispers', () => {
+  it('Garrak and Aoqaa can be deepened with Ember and Whispers', () => {
     for (const [god, res] of [['garrak', 'ember'], ['aoqaa', 'whispers']]) {
       const s = withPact(god);
-      fullDevotion(s, god);
-      s.run.resources[res] = 9999;
-      expect(deepenStatus(s, god).reasons).toEqual([]);
+      readyForDepth2(s, god, res);
       expect(deepenPact(s, god)).toBe(true);
-      expect(s.run.ranks[god]).toBe(2);
+      expect(s.run.depths[god]).toBe(2);
     }
+  });
+});
+
+describe('Devotion Rank', () => {
+  it('starts at 1 and climbs one rank per milestone, in order', () => {
+    const s = createInitialState(1);
+    expect(devotionRank(s, 'sekmeth')).toBe(1);
+    s.meta.devotion.sekmeth = ['first_pact'];
+    expect(devotionRank(s, 'sekmeth')).toBe(1);
+    s.meta.devotion.sekmeth.push('complete_3_runs');
+    expect(devotionRank(s, 'sekmeth')).toBe(2);
+    s.meta.devotion.sekmeth.push('deepen_depth2');
+    expect(devotionRank(s, 'sekmeth')).toBe(3);
+  });
+  it('a later milestone does not skip an unearned one', () => {
+    const s = createInitialState(1);
+    s.meta.devotion.sekmeth = ['deepen_depth2'];
+    expect(devotionRank(s, 'sekmeth')).toBe(1);
+  });
+  it('is permanent: it survives a new run, while pact depth resets', () => {
+    const s = withPact();
+    readyForDepth2(s);
+    deepenPact(s, 'sekmeth');
+    endRun(s);
+    const rank = devotionRank(s, 'sekmeth');
+    startNewRun(s);
+    expect(devotionRank(s, 'sekmeth')).toBe(rank);
+    expect(s.run.depths).toEqual({});
+  });
+  it('Depth 2 reached is earned by deepening, and gives Rank 3', () => {
+    const s = withPact();
+    readyForDepth2(s);
+    expect(devotionRank(s, 'sekmeth')).toBe(2);
+    deepenPact(s, 'sekmeth');
+    expect(s.meta.devotion.sekmeth).toEqual(['first_pact', 'complete_3_runs', 'deepen_depth2']);
+    expect(devotionRank(s, 'sekmeth')).toBe(3);
+  });
+  it('one finished run is not enough: Rank 2 (and so depth 2) needs 3 runs', () => {
+    const s = createInitialState(2);
+    s.run.introDone = true;
+    s.run.pactOffer = ['sekmeth'];
+    pickPact(s, 'sekmeth');
+    expect(devotionRank(s, 'sekmeth')).toBe(1);
+    endRun(s);
+    expect(devotionRank(s, 'sekmeth')).toBe(1);
   });
 });
 
@@ -112,20 +169,19 @@ describe('Devotion milestones', () => {
     pickPact(s, 'sekmeth');
     expect(s.meta.devotion.sekmeth).toEqual(['first_pact']);
     expect(s.run.newMilestones).toEqual([{ god: 'sekmeth', id: 'first_pact' }]);
-    expect(maxPactRank(s, 'sekmeth')).toBe(1); // tutorial run stays at rank 1
+    expect(devotionRank(s, 'sekmeth')).toBe(1); // too low for depth 2: tutorial run stays at depth 1
   });
-  it('Complete a run is earned at run end (early end counts), unlocking rank 2 for the next run', () => {
+  it('a run is counted at run end (early end counts) and does not repeat', () => {
     const s = createInitialState(2);
     s.run.introDone = true;
     s.run.pactOffer = ['sekmeth'];
     pickPact(s, 'sekmeth');
     endRun(s);
-    expect(s.meta.devotion.sekmeth).toEqual(['first_pact', 'complete_run']);
+    expect(s.meta.devotion.sekmeth).toEqual(['first_pact']);
     expect(s.meta.godRuns.sekmeth).toBe(1);
-    expect(maxPactRank(s, 'sekmeth')).toBe(2);
     startNewRun(s);
-    expect(s.meta.devotion.sekmeth).toHaveLength(2); // permanent
-    expect(s.run.ranks).toEqual({}); // ranks reset each run
+    expect(s.meta.devotion.sekmeth).toHaveLength(1); // permanent
+    expect(s.run.depths).toEqual({}); // depths reset each run
   });
   it('Complete 3 runs counts runs per god, once per run', () => {
     const s = withPact('vyzemir');
@@ -155,14 +211,22 @@ describe('Devotion milestones', () => {
 });
 
 describe('save migrations v2 → v4', () => {
-  it('v2 → v3 adds Devotion, pact ranks and manage state', () => {
+  it('v2 → v3 adds Devotion, pact ranks (now run.depths after v8 → v9) and manage state', () => {
     const out = migrate({ version: 2, state: { rng: { s: 1 }, meta: { souls: 2, runsCompleted: 1 }, run: { pacts: ['sekmeth', 'aoqaa'] } } });
     expect(out.version).toBe(SAVE_VERSION);
-    expect(out.state.run).toMatchObject({ ranks: { sekmeth: 1, aoqaa: 1 }, manage: null, newMilestones: [] });
+    expect(out.state.run).toMatchObject({ depths: { sekmeth: 1, aoqaa: 1 }, manage: null, newMilestones: [] });
     expect(out.state.meta).toMatchObject({ souls: 2, runsCompleted: 1, devotion: {}, godRuns: {} });
   });
   it('v3 → v4 counts one finished run for gods that have Complete a run', () => {
     const out = migrate({ version: 3, state: { meta: { devotion: { sekmeth: ['first_pact', 'complete_run'], vyzemir: ['first_pact'] } }, run: {} } });
     expect(out.state.meta.godRuns).toEqual({ sekmeth: 1 });
+  });
+  it('v8 → v9 renames run.ranks to run.depths and deepen_rank2 to deepen_depth2', () => {
+    const out = migrate({ version: 8, state: { meta: { devotion: { sekmeth: ['first_pact', 'complete_run', 'deepen_rank2'], vyzemir: [] } }, run: { ranks: { sekmeth: 2 }, pacts: ['sekmeth'] } } });
+    expect(out.version).toBe(9);
+    expect(SAVE_VERSION).toBe(9);
+    expect(out.state.run.depths).toEqual({ sekmeth: 2 });
+    expect(out.state.run).not.toHaveProperty('ranks');
+    expect(out.state.meta.devotion).toEqual({ sekmeth: ['first_pact', 'complete_run', 'deepen_depth2'], vyzemir: [] });
   });
 });
