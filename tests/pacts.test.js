@@ -16,6 +16,7 @@ function withPact(god = 'sekmeth') {
   s.run.pactOffersMade = 2;
   s.run.pacts = [god];
   s.run.depths = { [god]: 1 };
+  s.run.number = 2; s.meta.soulNodes = ['pantheon', 'capacity_1']; // capacity 2: room to deepen once
   return s;
 }
 const fullDevotion = (s, god) => { s.meta.devotion[god] = MILESTONES.map((m) => m.id); };
@@ -66,13 +67,13 @@ describe('deepening', () => {
   it('depth 2 checklist: resource, Devotion Rank, run level, each ticked on its own', () => {
     const s = withPact();
     let st = deepenStatus(s, 'sekmeth');
-    expect(st.requirements.map((r) => [r.type, r.ok])).toEqual([['resource', false], ['devotion', false], ['level', false]]);
-    expect(st.requirements.map((r) => r.label)).toEqual(['100 Shimmers', 'Devotion Rank 2', 'Level 5']);
+    expect(st.requirements.map((r) => [r.type, r.ok])).toEqual([['resource', false], ['devotion', false], ['level', false], ['capacity', true]]);
+    expect(st.requirements.map((r) => r.label)).toEqual(['100 Shimmers', 'Devotion Rank 2', 'Level 5', '1 Pact Capacity']);
     expect(st.reasons).toEqual(['100 Shimmers', 'Devotion Rank 2', 'Level 5']);
     s.run.resources.shimmers = 100;
-    expect(deepenStatus(s, 'sekmeth').requirements.map((r) => r.ok)).toEqual([true, false, false]);
+    expect(deepenStatus(s, 'sekmeth').requirements.map((r) => r.ok)).toEqual([true, false, false, true]);
     s.run.level = 5;
-    expect(deepenStatus(s, 'sekmeth').requirements.map((r) => r.ok)).toEqual([true, false, true]);
+    expect(deepenStatus(s, 'sekmeth').requirements.map((r) => r.ok)).toEqual([true, false, true, true]);
     expect(deepenPact(s, 'sekmeth')).toBe(false);
     s.meta.devotion.sekmeth = ['first_pact', 'complete_3_runs'];
     st = deepenStatus(s, 'sekmeth');
@@ -101,7 +102,7 @@ describe('deepening', () => {
   it('depth 3 needs 400, Devotion Rank 4 and level 10; max depth and no pact give their own reason', () => {
     const s = withPact();
     s.run.depths.sekmeth = 2;
-    expect(deepenStatus(s, 'sekmeth').requirements.map((r) => r.label)).toEqual(['400 Shimmers', 'Devotion Rank 4', 'Level 10']);
+    expect(deepenStatus(s, 'sekmeth').requirements.map((r) => r.label)).toEqual(['400 Shimmers', 'Devotion Rank 4', 'Level 10', '1 Pact Capacity']);
     s.run.depths.sekmeth = 3;
     expect(deepenStatus(s, 'sekmeth').reasons).toEqual(['Max depth']);
     expect(deepenStatus(s, 'vyzemir').reasons).toEqual(['No pact with this god']);

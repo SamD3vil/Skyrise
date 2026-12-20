@@ -25,6 +25,7 @@ import { createCongregationTab } from './congregationTab.js';
 import { createGodsTab } from './godsTab.js';
 import { createUpgradesTab } from './upgradesTab.js';
 import { createHub } from './hub.js';
+import { complexityHtml, favoredHtml } from './godDetail.js';
 
 /** How long the pick flourish plays before the choice is applied (ms). */
 const PICK_FLOURISH_MS = 380;
@@ -67,6 +68,7 @@ export function createApp(root, ref, hooks) {
     <aside class="resbar panel"><h2>Resources</h2><div class="strip-res" data-el="stripres"></div>
       <hr class="res-sep" data-el="soulssep">
       <div class="strip-item souls-item" data-el="soulsbox"><span class="who">${iconHtml('souls', 'Souls')}<span class="lbl">Souls</span></span><b data-el="souls"></b><span class="rate" data-el="soulsplus"></span><span class="next" data-el="soulsnext"></span></div>
+      <div class="strip-item souls-item" data-el="capbox"><span class="who">${iconHtml('capacity', 'Pacts')}<span class="lbl">Pacts</span></span><b data-el="cap"></b></div>
     </aside>
     </div>
   </div>
@@ -77,7 +79,7 @@ export function createApp(root, ref, hooks) {
     <div class="vn-stage" data-el="vnstage"></div>
     <div class="vn-box"><div class="vn-name" data-el="vnname"></div><div class="vn-text" data-el="vntext"></div><div class="vn-next">click to continue ▸</div></div>
   </div>
-  <div class="overlay" data-el="pact"><div class="overlay-inner"><h2 data-el="pacttitle"></h2><div class="cards" data-el="pactcards"></div></div></div>
+  <div class="overlay" data-el="pact"><div class="overlay-inner"><h2 data-el="pacttitle"></h2><div class="cards" data-el="pactcards"></div><button data-act="declinepact" data-el="declinepact">Decline</button></div></div>
   <div class="overlay" data-el="offer"><div class="overlay-inner"><h2>Level up: choose an upgrade</h2><div class="cards" data-el="cards"></div></div></div>
   <div class="overlay" data-el="confirm"><div class="overlay-inner dialog-box"><h2>End this run?</h2><p data-el="confirmtext"></p><div class="row"><button data-act="cancelend">Keep playing</button><button data-act="confirmend">End run</button></div></div></div>
   <div class="overlay" data-el="over"><div class="overlay-inner dialog-box"><h2>The sky falls</h2><p data-el="overtext"></p><div class="muted" data-el="overdevotion"></div><button data-act="tohub">Continue</button></div></div>
@@ -186,7 +188,8 @@ export function createApp(root, ref, hooks) {
     return { box, b };
   }
 
-  attachTooltip(el('soulsbox'), () => `<div class="tip-title">Souls</div><div>Permanent currency. The number in brackets is what you would earn if the run ended now: one Soul per 5 minutes of run time. Paused time does not count.</div>`);
+  attachTooltip(el('capbox'), () => `<div class="tip-title">Pact Capacity</div><div>The total Pact Depth you hold this run. A new god uses 1, and each deepening uses 1.</div>`);
+  attachTooltip(el('soulsbox'), () => `<div class="tip-title">Souls</div><div>The number in brackets is what you would earn if the run ended now: one Soul per 5 minutes of run time.</div>`);
 
   const boneBlock = block('bone', 'Dig for Bone', '<div class="statline"><span>Per click</span><b data-bonestat></b></div>');
   const boneStat = /** @type {HTMLElement} */ (boneBlock.box.querySelector('[data-bonestat]'));
@@ -246,6 +249,7 @@ export function createApp(root, ref, hooks) {
     el('confirmtext').textContent = `You will earn ${n} Soul${n === 1 ? '' : 's'} (a Soul every 5 minutes).`;
     setConfirm(true);
   };
+  btn('declinepact').onclick = () => { if (inputReady()) game.declinePact(ref.state); };
   btn('cancelend').onclick = () => setConfirm(false);
   btn('confirmend').onclick = () => { setConfirm(false); game.endRun(ref.state); };
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && confirmOpen) setConfirm(false); });
@@ -304,13 +308,13 @@ export function createApp(root, ref, hooks) {
   /** @type {HTMLElement[]} */ let slotEls = [];
   function renderSlots() {
     const run = ref.state.run;
-    const max = game.maxPacts(ref.state);
-    rebuild('slots', `${max}|` + run.pacts.map((id) => id + run.depths[id]).join(','), () => {
+    const free = game.freePactCapacity(ref.state);
+    rebuild('slots', `${free}|` + run.pacts.map((id) => id + run.depths[id]).join(','), () => {
       hideTooltip();
       const slots = el('slots');
       slots.replaceChildren();
       slotEls = [];
-      for (let i = 0; i < max; i++) {
+      for (let i = 0; i < run.pacts.length + free; i++) {
         const wrap = document.createElement('div');
         wrap.className = 'slot-wrap';
         const slot = document.createElement('div');
@@ -332,7 +336,7 @@ export function createApp(root, ref, hooks) {
         } else {
           slot.classList.add('empty');
           slot.textContent = '?';
-          slot.title = i === 0 ? 'First pact' : `Second pact`;
+          slot.title = 'Pact Available';
           wrap.append(slot);
         }
         slots.append(wrap);
@@ -363,13 +367,14 @@ export function createApp(root, ref, hooks) {
     const offer = run.pactOffer;
     el('pact').classList.toggle('open', !!offer);
     rebuild('pact', offer ? `${run.pactOffersMade}:${offer.join(',')}` : '', () => {
-      el('pacttitle').textContent = `Choose a pact (${run.pacts.length + 1} of ${game.maxPacts(ref.state)})`;
+      el('pacttitle').textContent = `Choose a pact (${game.pactCapacityUsed(ref.state) + 1} of ${game.pactCapacity(ref.state)})`;
+      el('declinepact').hidden = run.number === 1; // run 1: Sekmeth is given
       el('pactcards').replaceChildren(...(offer ?? []).map((id) => {
         const g = godOf(id);
         const c = document.createElement('div');
         c.className = 'card god-card';
         c.append(portrait(g, 'big'));
-        c.insertAdjacentHTML('beforeend', `<div class="name">${g.name}</div><div class="muted">${g.domain} · ${g.species}</div><div class="hint">Complexity: ${g.complexity}</div><div class="hint">${g.qualifiers.join(', ')}</div><div class="bonus"><span class="muted">Pact bonus</span><br>${g.depths[0].text}</div>`);
+        c.insertAdjacentHTML('beforeend', `<div class="name">${g.name}</div><div class="muted">God of ${g.domain}</div><div class="hint"><span class="muted">Complexity</span> ${complexityHtml(g)}</div><div class="hint">${g.qualifiers.join(', ')}</div><div class="hint"><span class="muted">Favored Resource</span> ${favoredHtml(g)}</div><div class="bonus"><span class="muted">Pact bonus</span><br>${g.depths[0].text}</div>`);
         c.onclick = () => { if (inputReady()) { c.style.setProperty('--rarity', g.accent); flourish('pact', c, () => game.pickPact(ref.state, id)); } };
         return c;
       }));
@@ -460,7 +465,10 @@ export function createApp(root, ref, hooks) {
     // Souls are hidden on run 1 (the tutorial run); the divider goes with them
     const soulsHidden = run.number === 1;
     el('soulsbox').toggleAttribute('hidden', soulsHidden);
-    el('soulssep').toggleAttribute('hidden', soulsHidden);
+    const capTotal = game.pactCapacity(s);
+    el('capbox').toggleAttribute('hidden', capTotal === 0);
+    el('soulssep').toggleAttribute('hidden', soulsHidden && capTotal === 0);
+    el('cap').textContent = `${game.pactCapacityUsed(s)} / ${capTotal}`;
     el('souls').textContent = String(s.meta.souls);
     el('soulsplus').textContent = `(+${sp.now})`;
     // Shown even past the run's end: the timer is run time, so it still says when the next Soul would come

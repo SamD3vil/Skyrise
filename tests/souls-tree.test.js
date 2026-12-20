@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createInitialState } from '../src/core/state.js';
 import { buySoulNode, canBuySoulNode, soulNodeState } from '../src/core/souls.js';
-import { availableGods, maxPacts, startNewRun, endRun, isGodUnlocked } from '../src/core/game.js';
+import { availableGods, pactCapacity, startNewRun, endRun, isGodUnlocked } from '../src/core/game.js';
 import { migrate, SAVE_VERSION } from '../src/core/save.js';
 import { SOUL_NODES } from '../src/data/souls.js';
 
@@ -52,21 +52,21 @@ describe('Souls tree', () => {
     expect(s.run.number).toBe(2);
     expect(availableGods(s)).toEqual(['sekmeth']);
     expect(isGodUnlocked(s, 'vyzemir')).toBe(false);
-    expect(maxPacts(s)).toBe(1);
+    expect(pactCapacity(s)).toBe(1);
   });
   it('The Pantheon opens the other three gods without adding a pact slot', () => {
     const s = afterTutorial(1);
     buySoulNode(s, 'pantheon');
     startNewRun(s);
     expect(availableGods(s)).toEqual(['sekmeth', 'vyzemir', 'garrak', 'aoqaa']);
-    expect(maxPacts(s)).toBe(1);
+    expect(pactCapacity(s)).toBe(1);
   });
   it('+1 Pact Capacity gives run 3 two slots', () => {
     const s = afterTutorial(2);
     buySoulNode(s, 'pantheon');
     buySoulNode(s, 'capacity_1');
     startNewRun(s);
-    expect(maxPacts(s)).toBe(2);
+    expect(pactCapacity(s)).toBe(2);
   });
   it('Souls earned at run end are added to the balance', () => {
     const s = createInitialState(1);

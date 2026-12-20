@@ -162,6 +162,7 @@ textarea { width: 100%; min-height: 120px; background: var(--bg); color: var(--t
 .res-icon[data-res="whispers"] { --c: #8f9fe0; }
 .res-icon[data-res="shimmers"] { --c: #6fd0c4; }
 .res-icon[data-res="souls"] { --c: #b88fe0; }
+.res-icon[data-res="capacity"] { --c: #c9a24a; }
 .card .bonus { margin-top: 4px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--panel-2); text-align: center; }
 
 /* Vertical timeline (milestones lead up to each rank) */

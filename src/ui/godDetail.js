@@ -19,6 +19,22 @@ const checklistHtml = (st) => st.requirements.map((r) => `<li class="${r.ok ? 'o
 /** Complexity as a number of filled segments, for the meter. */
 const COMPLEXITY_LEVEL = /** @type {Record<string, number>} */ ({ Low: 1, Moderate: 2, High: 3 });
 
+/** Complexity meter and its label, e.g. three segments with "High". Shared by the Gods tab and the god choice cards. @param {import('../data/gods.js').GodDef} g */
+export function complexityHtml(g) {
+  const level = COMPLEXITY_LEVEL[g.complexity] ?? 1;
+  return `<span class="meter" title="${g.complexity}">${[1, 2, 3].map((n) => `<i class="${n <= level ? 'on' : ''}"></i>`).join('')}</span> ${g.complexity}`;
+}
+
+/** Playstyle qualifiers as pills. @param {import('../data/gods.js').GodDef} g */
+export function playstyleHtml(g) {
+  return g.qualifiers.map((q) => `<span class="chip">${q}</span>`).join(' ');
+}
+
+/** Favored resource with its icon. @param {import('../data/gods.js').GodDef} g */
+export function favoredHtml(g) {
+  return `${iconHtml(g.favoredResource, resName(g.favoredResource))} ${resName(g.favoredResource)}`;
+}
+
 /** Upgrades taken this run for one god, as [upgrade id, count] pairs. @param {import('../core/state.js').GameState} s @param {string} godId */
 export function takenUpgrades(s, godId) {
   return Object.entries(s.run.upgrades).filter(([uid]) => UPGRADES.find((u) => u.id === uid)?.god === godId);
@@ -26,7 +42,6 @@ export function takenUpgrades(s, godId) {
 
 /** General: description, playstyle, complexity rating (with a visual), and the upgrades taken this run. The portrait and name live beside the sub-tabs. @param {import('../data/gods.js').GodDef} g @param {import('../core/state.js').GameState} s */
 export function godGeneralHtml(g, s) {
-  const level = COMPLEXITY_LEVEL[g.complexity] ?? 1;
   const depth = game.pactDepth(s, g.id);
   const taken = takenUpgrades(s, g.id);
   const list = taken.length
@@ -36,9 +51,9 @@ export function godGeneralHtml(g, s) {
       <div class="muted">${g.domain} · ${g.species}</div>
       <div class="flavor">${g.flavor}</div>
       <div class="facts">
-        <div><span class="muted">Complexity</span> <span class="meter" title="${g.complexity}">${[1, 2, 3].map((n) => `<i class="${n <= level ? 'on' : ''}"></i>`).join('')}</span> ${g.complexity}</div>
-        <div><span class="muted">Playstyle</span> ${g.qualifiers.map((q) => `<span class="chip">${q}</span>`).join(' ')}</div>
-        <div><span class="muted">Favored resource</span> ${iconHtml(g.favoredResource, resName(g.favoredResource))} ${resName(g.favoredResource)}</div>
+        <div><span class="muted">Complexity</span> ${complexityHtml(g)}</div>
+        <div><span class="muted">Playstyle</span> ${playstyleHtml(g)}</div>
+        <div><span class="muted">Favored resource</span> ${favoredHtml(g)}</div>
         <div><span class="muted">This run</span> ${depth ? `Pact depth ${depth} of ${MAX_PACT_DEPTH}` : 'No pact'} · Devotion Rank ${game.devotionRank(s, g.id)} of ${MAX_DEVOTION_RANK}</div>
       </div></div>
     <div class="taken"><h3>Upgrades taken this run</h3><ul class="plain small">${list}</ul></div></div>`;

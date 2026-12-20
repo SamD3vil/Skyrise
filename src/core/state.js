@@ -29,9 +29,9 @@ export function createRun(runNumber) {
     pendingPicks: 0,
     offer: null, // upgrade ids while a pick is pending (pauses game time)
     upgrades: {},
-    pacts: [], // chosen through pact offers (max 2)
+    pacts: [], // chosen through pact offers (total depth is capped by Pact Capacity)
     pactOffer: null, // god ids while a pact choice is pending (pauses game time)
-    pactOffersMade: 0, // 0 = none yet, 1 = first (run start), 2 = second (level 5)
+    pactOffersMade: 0, // god offers made so far: offer n is due at level 5 * n (offer 0 at the start; none after the first in run 1)
     dialogue: null, // { id, line } while a conversation is showing (pauses game time)
     clicks: 0, // gather actions this run; triggers the run 1 intro
     depths: {}, // god id → pact depth (1 to 3) for this run

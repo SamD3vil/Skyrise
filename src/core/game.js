@@ -12,37 +12,25 @@ import { UPGRADES } from '../data/upgrades.js';
 import { GODS } from '../data/gods.js';
 import { RESOURCES } from '../data/resources.js';
 import { DIALOGUES } from '../data/dialogue.js';
-import { awardMilestones } from './pacts.js';
+import { awardMilestones, freePactCapacity } from './pacts.js';
 import { soulsAtTick, soulBonus, soulUnlockedGods } from './souls.js';
 import { revealEntries, riteDef } from './congregation.js';
 
 export { buyFollower, buyRite, riteStatus } from './congregation.js';
-export { deepenPact, deepenStatus, devotionRank, pactDepth } from './pacts.js';
+export { deepenPact, deepenStatus, devotionRank, pactDepth, pactCapacity, pactCapacityUsed, freePactCapacity, BASE_PACT_CAPACITY } from './pacts.js';
 export { buySoulNode, canBuySoulNode, soulNodeState } from './souls.js';
 import { RARITIES, TUTORIAL_RARITIES } from '../data/rarities.js';
 import { UNALIGNED } from '../data/gods.js';
 
 /** @typedef {import('./state.js').GameState} GameState */
 
-/** Pact slots with no Souls upgrades, from run 2 on (see maxPacts). */
-export const BASE_PACTS = 1;
-export const SECOND_PACT_LEVEL = 5;
+/** A god offer appears at the run's start and again every this many levels (while capacity is free). */
+export const PACT_OFFER_INTERVAL = 5;
 export const INTRO_CLICKS = 10; // gather actions before Sekmeth speaks in run 1
 /** Run 1: Sekmeth introduces the first Digger this many seconds of game time in... */
 export const DIGGER_INTRO_SECONDS = 75;
 /** ...and not sooner than this many seconds after the last pick or dialogue closed. */
 export const POPUP_COOLDOWN_SECONDS = 20;
-
-/**
- * How many pacts this run can hold, and so how many pact slots are shown.
- * Run 1: 0 until Sekmeth is encountered (his intro opens, which sets `introDone`), then 1.
- * Run 2 on: BASE_PACTS plus the Souls tree's Pact Capacity nodes.
- * @param {GameState} s
- */
-export function maxPacts(s) {
-  if (s.run.number !== 1) return BASE_PACTS + soulBonus(s, 'pactCapacity');
-  return s.run.introDone ? 1 : 0;
-}
 
 /**
  * Gods that can be offered as pacts: Sekmeth, plus whatever the Souls tree has unlocked (The Pantheon).
@@ -75,7 +63,7 @@ export function activeModifiers(s) {
     if (!up) continue;
     for (let i = 0; i < count; i++) for (const m of up.mods) out.push({ ...m, source: { type: 'upgrade', id, name: up.name } });
   }
-  // Souls tree nodes act through maxPacts() and availableGods(); none grants stat modifiers yet.
+  // Souls tree nodes act through pactCapacity() and availableGods(); none grants stat modifiers yet.
   return out;
 }
 
@@ -298,10 +286,12 @@ export function advanceFlow(s) {
     }
     return;
   }
-  if (run.pactOffersMade === 0 || (run.pactOffersMade === 1 && run.level >= SECOND_PACT_LEVEL)) {
-    run.pactOffersMade++;
+  // Offer n (n = pactOffersMade) is due at level PACT_OFFER_INTERVAL * n; offer 0 is due at the start.
+  if (run.pactOffersMade === 0 || (run.number !== 1 && run.level >= PACT_OFFER_INTERVAL * run.pactOffersMade)) { // run 1: Sekmeth is given, no later offers
+    // Skipping levels never stacks offers: the next one is due at the next multiple of the interval.
+    run.pactOffersMade = Math.max(run.pactOffersMade + 1, Math.floor(run.level / PACT_OFFER_INTERVAL) + 1);
     const ids = availableGods(s).filter((id) => !run.pacts.includes(id));
-    if (run.pacts.length < maxPacts(s) && ids.length) run.pactOffer = rollGodOffer(s.rng, ids, 3);
+    if (freePactCapacity(s) > 0 && ids.length) run.pactOffer = rollGodOffer(s.rng, ids, 3);
     return run.pactOffer ? undefined : advanceFlow(s); // nothing to offer: move on
   }
   openOfferIfNeeded(s);
@@ -325,7 +315,7 @@ export function advanceDialogue(s) {
 
 /** @param {GameState} s @param {string} id @returns {boolean} */
 export function pickPact(s, id) {
-  if (!s.run.pactOffer || !s.run.pactOffer.includes(id)) return false;
+  if (!s.run.pactOffer || !s.run.pactOffer.includes(id) || freePactCapacity(s) < 1) return false;
   s.run.pacts.push(id);
   s.run.depths[id] = 1; // depth 1 is the free pact
   awardMilestones(s, 'pact', [id]); // first pact: earned immediately
@@ -335,10 +325,23 @@ export function pickPact(s, id) {
   return true;
 }
 
+/**
+ * Decline the open god offer: the capacity stays free (for deepening or the next offer). Not allowed
+ * in run 1, where Sekmeth is given as part of the tutorial.
+ * @param {GameState} s @returns {boolean}
+ */
+export function declinePact(s) {
+  if (!s.run.pactOffer || s.run.number === 1) return false;
+  s.run.pactOffer = null;
+  s.run.lastPopupTick = s.run.tick;
+  advanceFlow(s);
+  return true;
+}
+
 /** @param {GameState} s */
 function openOfferIfNeeded(s) {
   const run = s.run;
-  if (run.offer || run.pendingPicks <= 0 || run.ended || !run.pacts.length) return; // no pact, no god upgrades yet
+  if (run.offer || run.pendingPicks <= 0 || run.ended || run.pactOffersMade === 0) return; // wait for the first pact decision (declining all leaves Unaligned boons)
   run.offer = rollUpgradeOffer(s);
   markSeen(s, run.offer);
 }

@@ -70,43 +70,44 @@ export function createCongregationTab(root, ref) {
   /** @type {Record<string, { row: HTMLElement, button: HTMLButtonElement, req: HTMLElement }>} */
   const riteRows = {};
 
-  function ensureRows() {
-    const s = ref.state;
-    for (const f of FOLLOWERS) {
-      if (followerRows[f.id] || !(s.run.revealed[f.id] || followerCount(s, f.id) > 0)) continue;
-      const row = document.createElement('div');
-      row.className = 'shop-row';
-      row.innerHTML = `<div class="shop-info"><div class="shop-name">${f.name} <span class="owned" data-owned></span></div><div class="muted">${f.text}</div><div class="hint" data-effect></div></div>
-        <div class="buy"><button data-q="1"></button><button data-q="10"></button><button data-q="max"></button></div>`;
-      const buttons = Object.fromEntries([...row.querySelectorAll('button')].map((b) => [/** @type {HTMLButtonElement} */ (b).dataset.q ?? '', /** @type {HTMLButtonElement} */ (b)]));
-      for (const [qty, b] of Object.entries(buttons)) {
-        b.onclick = (ev) => { if (game.buyFollower(ref.state, f.id, qty === 'max' ? 'max' : Number(qty))) floatText(ev, `+${f.name}`); };
-      }
-      attachTooltip(/** @type {HTMLElement} */ (row.querySelector('[data-effect]')), () => {
-        const stat = /** @type {keyof typeof STATS} */ (f.stat);
-        return `<div class="tip-title">${STATS[stat].name}</div><div style="white-space:pre-line">${describeStat(game.stat(ref.state, stat), STATS[stat].percent ? pct : num)}</div>`;
-      });
-      q('followers').append(row);
-      followerRows[f.id] = { row, owned: /** @type {HTMLElement} */ (row.querySelector('[data-owned]')), effect: /** @type {HTMLElement} */ (row.querySelector('[data-effect]')), buttons };
+  // Every follower row is built once, in FOLLOWERS order, so the list never reorders. render() shows the revealed ones.
+  for (const f of FOLLOWERS) {
+    const row = document.createElement('div');
+    row.className = 'shop-row';
+    row.innerHTML = `<div class="shop-info"><div class="shop-name">${f.name} <span class="owned" data-owned></span></div><div class="muted">${f.text}</div><div class="hint" data-effect></div></div>
+      <div class="buy"><button data-q="1"></button><button data-q="10"></button><button data-q="max"></button></div>`;
+    const buttons = Object.fromEntries([...row.querySelectorAll('button')].map((b) => [/** @type {HTMLButtonElement} */ (b).dataset.q ?? '', /** @type {HTMLButtonElement} */ (b)]));
+    for (const [qty, b] of Object.entries(buttons)) {
+      b.onclick = (ev) => { if (game.buyFollower(ref.state, f.id, qty === 'max' ? 'max' : Number(qty))) floatText(ev, `+${f.name}`); };
     }
-    for (const r of RITES) {
-      if (riteRows[r.id] || !s.run.revealed[r.id]) continue;
-      const row = document.createElement('div');
-      row.className = 'shop-row';
-      row.innerHTML = `<div class="shop-info"><div class="shop-name">${r.name}</div><div class="muted">${r.text}</div><div class="hint" data-req></div></div><div class="buy"><button></button></div>`;
-      const button = /** @type {HTMLButtonElement} */ (row.querySelector('button'));
-      button.onclick = (ev) => { if (game.buyRite(ref.state, r.id)) floatText(ev, r.name); };
-      q('rites').append(row);
-      riteRows[r.id] = { row, button, req: /** @type {HTMLElement} */ (row.querySelector('[data-req]')) };
-    }
+    attachTooltip(/** @type {HTMLElement} */ (row.querySelector('[data-effect]')), () => {
+      const stat = /** @type {keyof typeof STATS} */ (f.stat);
+      return `<div class="tip-title">${STATS[stat].name}</div><div style="white-space:pre-line">${describeStat(game.stat(ref.state, stat), STATS[stat].percent ? pct : num)}</div>`;
+    });
+    q('followers').append(row);
+    followerRows[f.id] = { row, owned: /** @type {HTMLElement} */ (row.querySelector('[data-owned]')), effect: /** @type {HTMLElement} */ (row.querySelector('[data-effect]')), buttons };
+  }
+
+  // Every rite row is built once, in RITES order, so the list never reorders. render() shows the revealed ones.
+  for (const r of RITES) {
+    const row = document.createElement('div');
+    row.className = 'shop-row';
+    row.innerHTML = `<div class="shop-info"><div class="shop-name">${r.name}</div><div class="muted">${r.text}</div><div class="hint" data-req></div></div><div class="buy"><button></button></div>`;
+    const button = /** @type {HTMLButtonElement} */ (row.querySelector('button'));
+    button.onclick = (ev) => { if (game.buyRite(ref.state, r.id)) floatText(ev, r.name); };
+    q('rites').append(row);
+    riteRows[r.id] = { row, button, req: /** @type {HTMLElement} */ (row.querySelector('[data-req]')) };
   }
 
   function render() {
     const s = ref.state;
-    ensureRows();
+    let shown = 0;
     for (const f of FOLLOWERS) {
       const r = followerRows[f.id];
-      if (!r) continue;
+      const visible = !!(s.run.revealed[f.id] || followerCount(s, f.id) > 0);
+      r.row.style.display = visible ? '' : 'none';
+      if (!visible) continue;
+      shown++;
       const owned = followerCount(s, f.id);
       const have = s.run.resources[f.resource];
       r.owned.textContent = `×${owned}`;
@@ -119,10 +120,14 @@ export function createCongregationTab(root, ref) {
       r.buttons['10'].disabled = have < bulkCost(f, owned, 10);
       r.buttons.max.disabled = max < 1;
     }
+    let ritesShown = 0;
     for (const rite of RITES) {
       const r = riteRows[rite.id];
-      if (!r) continue;
       const st = game.riteStatus(s, rite.id);
+      const visible = !!(s.run.revealed[rite.id] || st.owned);
+      r.row.style.display = visible ? '' : 'none';
+      if (!visible) continue;
+      ritesShown++;
       r.row.classList.toggle('owned-rite', st.owned);
       r.row.classList.toggle('locked-rite', !st.owned && !st.requirementMet);
       const req = riteDef(rite.id).requires;
@@ -135,9 +140,9 @@ export function createCongregationTab(root, ref) {
       }
       r.button.disabled = !st.canBuy;
     }
-    const noFollowers = Object.keys(followerRows).length === 0;
+    const noFollowers = shown === 0;
     q('followerhint').textContent = noFollowers ? 'Nothing yet. Gather a little more.' : 'Followers cost 15% more with each one you own. They work only while the doom timer runs.';
-    q('ritehint').textContent = Object.keys(riteRows).length === 0 ? 'Rites appear as you gather more. Each can be bought once per run.' : 'One-time per run. Everything here resets when the run ends.';
+    q('ritehint').textContent = ritesShown === 0 ? 'Rites appear as you gather more. Each can be bought once per run.' : 'One-time per run. Everything here resets when the run ends.';
   }
   return { render };
 }

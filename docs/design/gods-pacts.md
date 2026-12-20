@@ -59,7 +59,7 @@ A meta-set cap on how much pact the player can hold in a run. It replaces the ol
 - ✅ Depth 1 is the free pact itself, and **every depth grants a passive bonus, including depth 1**. Depths 2 and 3 are bought by **deepening**.
 - ✅ Bonuses are **cumulative** and go through the modifier pipeline, labeled by source (e.g. "Sekmeth, depth 2").
 - ✅ **Pact tab layout:** an upper **list of the depth bonuses** (reached ones lit, locked ones dimmed), and **one Deepen button at the bottom** with a **requirements checklist** (a tick or cross per line). No buttons slotted into a timeline.
-- ✅ **Requirements are a list**, and the god's depth data owns it. Types so far: a **resource cost** (the god's favored resource), a **Devotion Rank**, a **run level**, and **1 free Pact Capacity**. Spending never costs XP.
+- ✅ **Requirements are a list**, and the god's depth data owns it. Types so far: a **resource cost** (the god's favored resource), a **Devotion Rank**, a **run level**, and **1 Pact Capacity**. Spending never costs XP.
 - ✅ **Level requirement:** fixed per depth. It exists so a player can't start a run and deepen at once. It is not a pacing knob per god.
 - 🟡 **Placeholders:** depth 2 needs 100 favored resource, Devotion Rank 2 and level 5. Depth 3 needs 400, Devotion Rank 4 and level 10.
 - Result: the tutorial run stays at depth 1. Run 2 has cap 1, so no deepening. From run 3 (once "+1 Pact Capacity" is bought) a player can deepen Sekmeth, who by then has Devotion Rank 2, once they reach level 5.

@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
+import { deepenStatus } from '../src/core/pacts.js';
 import { TickAccumulator } from '../src/core/loop.js';
 import { createInitialState } from '../src/core/state.js';
-import { tick, clickBone, pickUpgrade, durationTicks, endRun, isPaused, advanceDialogue, pickPact, startNewRun, gain, debugOffer, stat, rollUpgradeOffer, markSeen, maxPacts, BASE_PACTS } from '../src/core/game.js';
+import { tick, clickBone, pickUpgrade, durationTicks, endRun, isPaused, advanceDialogue, pickPact, startNewRun, gain, debugOffer, stat, rollUpgradeOffer, markSeen, pactCapacity, BASE_PACT_CAPACITY, pactCapacityUsed, freePactCapacity, declinePact } from '../src/core/game.js';
 import { rollOffer } from '../src/core/offers.js';
 import { makeRng } from '../src/core/rng.js';
 import { RARITIES, TUTORIAL_RARITIES } from '../src/data/rarities.js';
@@ -78,23 +79,23 @@ describe('run', () => {
 describe('pact slot cap', () => {
   it('run 1 has no pact slots until Sekmeth is encountered, then one', () => {
     const s = createInitialState(1);
-    expect(maxPacts(s)).toBe(0);
+    expect(pactCapacity(s)).toBe(0);
     for (let i = 0; i < 10; i++) clickBone(s); // Sekmeth's intro opens (INTRO_CLICKS)
-    expect(maxPacts(s)).toBe(1);
+    expect(pactCapacity(s)).toBe(1);
     while (s.run.dialogue) advanceDialogue(s);
     expect(s.run.pactOffer).toEqual(['sekmeth']); // the one slot is offered
     pickPact(s, 'sekmeth');
-    expect(maxPacts(s)).toBe(1);
+    expect(pactCapacity(s)).toBe(1);
   });
-  it('run 2 onward has BASE_PACTS slots from the start, plus Pact Capacity nodes', () => {
+  it('run 2 onward has BASE_PACT_CAPACITY slots from the start, plus Pact Capacity nodes', () => {
     const s = createInitialState(1);
     s.meta.runsCompleted = 1;
     startNewRun(s);
     expect(s.run.number).toBe(2);
-    expect(maxPacts(s)).toBe(BASE_PACTS);
+    expect(pactCapacity(s)).toBe(BASE_PACT_CAPACITY);
     s.meta.soulNodes = ['pantheon', 'capacity_1'];
-    expect(maxPacts(s)).toBe(2);
-    expect(BASE_PACTS).toBe(1);
+    expect(pactCapacity(s)).toBe(2);
+    expect(BASE_PACT_CAPACITY).toBe(1);
   });
 });
 
@@ -148,12 +149,12 @@ describe('pacts and dialogue', () => {
     expect(s.run.pacts).toEqual(['sekmeth']);
     expect(isPaused(s)).toBe(false);
   });
-  it('level 5 has nothing to offer in run 1 (only Sekmeth exists) and skips ahead', () => {
+  it('run 1 makes no further god offers (Sekmeth is given)', () => {
     const s = withPact();
     gain(s, 'bone', 2000); // plenty of levels
     expect(s.run.level).toBeGreaterThanOrEqual(5);
     expect(s.run.pactOffer).toBeNull();
-    expect(s.run.pactOffersMade).toBe(2);
+    expect(s.run.pactOffersMade).toBe(1);
     expect(s.run.offer).not.toBeNull();
   });
   it('later runs start with a 3-god pact offer, then a second at level 5', () => {
@@ -310,5 +311,68 @@ describe('Upgrades codex (seen upgrades)', () => {
     const s = withPact();
     debugOffer(s, 'godly');
     expect(s.meta.seenUpgrades).toEqual(s.run.offer);
+  });
+});
+
+describe('pact capacity offers', () => {
+  /** Run 2 with the given cap (1 or 2), past the first offer decision. */
+  function runWithCap(cap, seed = 21) {
+    const s = createInitialState(seed);
+    s.meta.soulNodes = cap === 2 ? ['pantheon', 'capacity_1'] : ['pantheon'];
+    endRun(s);
+    startNewRun(s);
+    return s;
+  }
+  it('counts capacity as the sum of pact depths', () => {
+    const s = runWithCap(2);
+    expect(pactCapacityUsed(s)).toBe(0);
+    pickPact(s, s.run.pactOffer[0]);
+    expect(pactCapacityUsed(s)).toBe(1);
+    s.run.depths[s.run.pacts[0]] = 2;
+    expect(freePactCapacity(s)).toBe(0);
+  });
+  it('makes no offer when capacity is full, but keeps counting the offer slots', () => {
+    const s = runWithCap(1);
+    pickPact(s, s.run.pactOffer[0]);
+    gain(s, 'bone', 1000);
+    expect(s.run.pactOffer).toBeNull();
+    expect(s.run.pactOffersMade).toBeGreaterThanOrEqual(2);
+  });
+  it('declining keeps capacity free and offers again 5 levels later', () => {
+    const s = runWithCap(1);
+    expect(declinePact(s)).toBe(true);
+    expect(s.run.pacts).toEqual([]);
+    expect(freePactCapacity(s)).toBe(1);
+    expect(s.run.pactOffer).toBeNull();
+    gain(s, 'bone', 1000);
+    expect(s.run.level).toBeGreaterThanOrEqual(5);
+    expect(s.run.pactOffer).toHaveLength(3);
+  });
+  it('cannot decline in run 1, or when nothing is on offer', () => {
+    const s = createInitialState(1);
+    for (let i = 0; i < 10; i++) clickBone(s);
+    while (s.run.dialogue) advanceDialogue(s);
+    expect(declinePact(s)).toBe(false);
+    expect(s.run.pactOffer).toEqual(['sekmeth']);
+    const t = runWithCap(1);
+    declinePact(t);
+    expect(declinePact(t)).toBe(false);
+  });
+  it('declining everything leaves the run Unaligned (upgrade offers still come)', () => {
+    const s = runWithCap(1);
+    declinePact(s);
+    gain(s, 'bone', 200);
+    expect(s.run.level).toBeGreaterThan(1);
+    expect(s.run.level).toBeLessThan(5); // before the next god offer
+    expect(s.run.offer).not.toBeNull();
+  });
+  it('deepening needs 1 free capacity', () => {
+    const s = runWithCap(1);
+    pickPact(s, 'sekmeth' === s.run.pactOffer[0] ? 'sekmeth' : s.run.pactOffer[0]);
+    const id = s.run.pacts[0];
+    const cap = deepenStatus(s, id).requirements.find((r) => r.type === 'capacity');
+    expect(cap).toMatchObject({ ok: false, label: '1 Pact Capacity' });
+    s.meta.soulNodes.push('capacity_1');
+    expect(deepenStatus(s, id).requirements.find((r) => r.type === 'capacity')?.ok).toBe(true);
   });
 });

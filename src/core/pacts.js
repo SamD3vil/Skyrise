@@ -5,6 +5,27 @@ import { GODS } from '../data/gods.js';
 import { RESOURCES } from '../data/resources.js';
 import { MILESTONES, MAX_DEVOTION_RANK } from '../data/devotion.js';
 import { MAX_PACT_DEPTH } from '../data/pacts.js';
+import { soulBonus } from './souls.js';
+
+/** Pact Capacity with no Souls upgrades, from run 2 on (see pactCapacity). */
+export const BASE_PACT_CAPACITY = 1;
+
+/**
+ * Pact Capacity (§3): the cap on total Pact Depth across all pacts. This is the ONE place the cap is
+ * derived. Run 1: 0 until Sekmeth is encountered (his intro opens, which sets `introDone`), then 1.
+ * Run 2 on: BASE_PACT_CAPACITY plus the Souls tree's "+1 Pact Capacity" node (run 2: 1, run 3+: 2 once bought).
+ * @param {import('./state.js').GameState} s
+ */
+export function pactCapacity(s) {
+  if (s.run.number !== 1) return BASE_PACT_CAPACITY + soulBonus(s, 'pactCapacity');
+  return s.run.introDone ? 1 : 0;
+}
+
+/** Capacity used: the sum of Pact Depth over this run's pacts. @param {import('./state.js').GameState} s */
+export const pactCapacityUsed = (s) => s.run.pacts.reduce((n, id) => n + (s.run.depths[id] ?? 1), 0);
+
+/** Capacity still free (never negative). @param {import('./state.js').GameState} s */
+export const freePactCapacity = (s) => Math.max(0, pactCapacity(s) - pactCapacityUsed(s));
 
 /** @typedef {import('./state.js').GameState} GameState */
 /** @typedef {import('../data/pacts.js').Requirement} Requirement */
@@ -44,6 +65,10 @@ export function checkRequirement(s, godId, req) {
     case 'devotion': {
       const have = devotionRank(s, godId);
       return { label: `Devotion Rank ${req.rank}`, ok: have >= req.rank, have, need: req.rank };
+    }
+    case 'capacity': {
+      const have = freePactCapacity(s);
+      return { label: '1 Pact Capacity', ok: have >= 1, have, need: 1 };
     }
     case 'level':
       return { label: `Level ${req.level}`, ok: s.run.level >= req.level, have: s.run.level, need: req.level };
