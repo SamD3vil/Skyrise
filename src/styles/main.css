@@ -155,14 +155,17 @@ textarea { width: 100%; min-height: 120px; background: var(--bg); color: var(--t
 .resbar .souls-item[hidden], .resbar .res-sep[hidden] { display: none; }
 .resbar .souls-item .next { grid-column: 1; grid-row: 2; text-align: right; color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
 
-/* resource icon placeholders */
-.res-icon { --c: #888; display: inline-grid; place-items: center; width: 1.15em; height: 1.15em; vertical-align: -0.2em; border-radius: 3px; background: color-mix(in srgb, var(--c) 30%, #0a090c); border: 1px solid var(--c); color: var(--c); font-size: 0.75em; line-height: 1; margin-right: 0.55em; }
+/* resource icons: art image over the placeholder letter (letter shows if no art file) */
+.res-icon { --c: #888; position: relative; display: inline-grid; place-items: center; width: 1.15em; height: 1.15em; vertical-align: -0.2em; border-radius: 3px; background: color-mix(in srgb, var(--c) 30%, #0a090c); border: 1px solid var(--c); color: var(--c); font-size: 0.75em; line-height: 1; margin-right: 0.55em; }
+.res-icon img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border-radius: inherit; }
 .res-icon[data-res="bone"] { --c: #d8d3cc; }
 .res-icon[data-res="ember"] { --c: #e8782c; }
 .res-icon[data-res="whispers"] { --c: #8f9fe0; }
 .res-icon[data-res="shimmers"] { --c: #6fd0c4; }
 .res-icon[data-res="souls"] { --c: #b88fe0; }
 .res-icon[data-res="capacity"] { --c: #c9a24a; }
+/* pact choice cards: centre the favored-resource icon on its text line */
+.god-card .res-icon { vertical-align: middle; margin-left: 0.5em; }
 .card .bonus { margin-top: 4px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--panel-2); text-align: center; }
 
 /* Vertical timeline (milestones lead up to each rank) */
@@ -325,6 +328,8 @@ button:active:not(:disabled) { transform: scale(0.95); }
 .resbar .strip-item .rate { margin-left: auto; }
 .action .big small.rate { font-size: 0.8rem; color: #6fbf73; font-family: var(--mono); }
 .action .big span { font-family: var(--mono); }
+/* gathering block titles on the Resources tab: bigger icon, centred on the label text */
+.action .res-icon { width: 1.5rem; height: 1.5rem; font-size: 0.85rem; vertical-align: middle; margin-right: 0.4em; }
 
 /* Congregation buttons: fixed size, so changing numbers never make them wiggle */
 .buy button { width: 128px; min-height: 44px; align-content: center; }
@@ -350,8 +355,10 @@ button:active:not(:disabled) { transform: scale(0.95); }
 .upg-hidden { padding: 12px; border: 3px dashed var(--border); border-radius: 8px; color: var(--muted); opacity: 0.55; text-align: center; }
 
 /* Resources column: names left, numbers right-aligned, rate under the number */
-.resbar .strip-item { display: grid; grid-template-columns: 1fr auto; align-items: baseline; row-gap: 0; column-gap: 8px; }
+.resbar .strip-item { display: grid; grid-template-columns: 1fr auto; align-items: center; row-gap: 0; column-gap: 8px; }
 .resbar .strip-item .who { display: flex; align-items: center; gap: 6px; }
+/* bigger icons in the Resources column (the letter scales with them) */
+.resbar .res-icon { width: 1.6em; height: 1.6em; }
 .resbar .strip-item b { text-align: right; font-variant-numeric: tabular-nums; }
 .resbar .strip-item .rate { grid-column: 2; text-align: right; margin-left: 0; font-variant-numeric: tabular-nums; min-height: 1em; }
 .rate.neg, .action .big small.rate.neg { color: #c0574d; }
