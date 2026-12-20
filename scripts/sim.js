@@ -55,7 +55,7 @@ function resolveScreens(s, pactPrefs) {
  */
 function simulate({ seed, runNumber, seconds, pactPrefs }) {
   const s = createInitialState(seed);
-  if (runNumber > 1) s.run = createRun(runNumber);
+  if (runNumber > 1) { s.run = createRun(runNumber); s.meta.soulNodes = ['pantheon', 'capacity_1']; } // the sim models a player who has bought both early nodes
   const savedBase = STATS.timerSeconds.base;
   STATS.timerSeconds.base = seconds;
   try {

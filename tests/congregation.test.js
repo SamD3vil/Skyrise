@@ -286,10 +286,12 @@ describe('tabs and the locked-god rule', () => {
     s.run.congregation = false;
     expect(currentTab(s, 'congregation')).toBe('resources');
   });
-  it('only Sekmeth is unlocked in run 1; all four from run 2', () => {
+  it('only Sekmeth is unlocked in run 1 and until The Pantheon is bought; all four after', () => {
     const s = play();
     expect(['sekmeth', 'vyzemir', 'garrak', 'aoqaa'].filter((g) => isGodUnlocked(s, g))).toEqual(['sekmeth']);
     s.run.number = 2;
+    expect(['sekmeth', 'vyzemir', 'garrak', 'aoqaa'].filter((g) => isGodUnlocked(s, g))).toEqual(['sekmeth']);
+    s.meta.soulNodes = ['pantheon'];
     expect(['sekmeth', 'vyzemir', 'garrak', 'aoqaa'].every((g) => isGodUnlocked(s, g))).toBe(true);
   });
 });

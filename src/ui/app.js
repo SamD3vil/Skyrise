@@ -24,6 +24,7 @@ import { visibleTabs, currentTab } from './nav.js';
 import { createCongregationTab } from './congregationTab.js';
 import { createGodsTab } from './godsTab.js';
 import { createUpgradesTab } from './upgradesTab.js';
+import { createHub } from './hub.js';
 
 /** How long the pick flourish plays before the choice is applied (ms). */
 const PICK_FLOURISH_MS = 380;
@@ -79,7 +80,8 @@ export function createApp(root, ref, hooks) {
   <div class="overlay" data-el="pact"><div class="overlay-inner"><h2 data-el="pacttitle"></h2><div class="cards" data-el="pactcards"></div></div></div>
   <div class="overlay" data-el="offer"><div class="overlay-inner"><h2>Level up: choose an upgrade</h2><div class="cards" data-el="cards"></div></div></div>
   <div class="overlay" data-el="confirm"><div class="overlay-inner dialog-box"><h2>End this run?</h2><p data-el="confirmtext"></p><div class="row"><button data-act="cancelend">Keep playing</button><button data-act="confirmend">End run</button></div></div></div>
-  <div class="overlay" data-el="over"><div class="overlay-inner dialog-box"><h2>The sky falls</h2><p data-el="overtext"></p><div class="muted" data-el="overdevotion"></div><button data-act="newrun">Begin again</button></div></div>
+  <div class="overlay" data-el="over"><div class="overlay-inner dialog-box"><h2>The sky falls</h2><p data-el="overtext"></p><div class="muted" data-el="overdevotion"></div><button data-act="tohub">Continue</button></div></div>
+  <div class="overlay hub-overlay" data-el="hub"></div>
   <div class="overlay" data-el="data"><div class="overlay-inner dialog-box"><h2>Save data</h2>
     <textarea data-el="datatext" spellcheck="false"></textarea><div class="msg" data-el="datamsg"></div>
     <div class="row"><button data-act="doexport">Export current game</button><button data-act="doimport">Import from text</button><button data-act="closedata">Close</button></div></div></div>`;
@@ -247,7 +249,11 @@ export function createApp(root, ref, hooks) {
   btn('cancelend').onclick = () => setConfirm(false);
   btn('confirmend').onclick = () => { setConfirm(false); game.endRun(ref.state); };
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && confirmOpen) setConfirm(false); });
-  btn('newrun').onclick = () => { if (inputReady()) game.startNewRun(ref.state); };
+  // Run-end flow (§4): summary → hub → "Begin next run". The hub is UI state: a reload during it
+  // shows the summary again, and the Souls and bought nodes are already in the saved state.
+  let hubOpen = false;
+  const hub = createHub(el('hub'), ref, { onBegin: () => { hubOpen = false; hideTooltip(); game.startNewRun(ref.state); } });
+  btn('tohub').onclick = () => { if (inputReady()) hubOpen = true; };
   btn('debug').onclick = hooks.onDebug;
   btn('save').onclick = (ev) => { hooks.onSave(); floatText(ev, 'Saved'); };
   btn('data').onclick = () => { el('datamsg').textContent = ''; el('data').classList.add('open'); };
@@ -481,7 +487,10 @@ export function createApp(root, ref, hooks) {
     renderDialogue();
     renderPactOffer();
     renderUpgradeOffer();
-    el('over').classList.toggle('open', run.ended);
+    if (!run.ended) hubOpen = false;
+    el('over').classList.toggle('open', run.ended && !hubOpen);
+    el('hub').classList.toggle('open', run.ended && hubOpen);
+    if (run.ended && hubOpen) hub.render();
     el('overdevotion').textContent = run.newMilestones.map((m) => `Devotion: ${godOf(m.god).name}, ${MILESTONES.find((x) => x.id === m.id)?.name}`).join('\n');
     if (run.ended) el('overtext').textContent = `The World Ender consumes the world. You survived ${clock(run.tick / TICK_RATE)} and earned ${run.soulsEarned} Soul${run.soulsEarned === 1 ? '' : 's'}.`;
   }

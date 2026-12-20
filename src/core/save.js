@@ -2,7 +2,7 @@
 // Save system: localStorage JSON envelope { version, savedAt, state } + migrations.
 
 export const SAVE_KEY = 'skyrise.save';
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 const EXPORT_PREFIX = 'SKYRISE1:';
 
 /**
@@ -30,6 +30,12 @@ export const MIGRATIONS = {
   // v7 → v8: Ember (Stoke) and Whispers (spawn field).
   // v8 → v9: pact "rank" became pact "depth" (run.ranks → run.depths). The "deepen_rank2" milestone
   // became "deepen_depth2".
+  // v9 → v10: the Souls tree (meta.soulNodes). Saves that already finished a run had all four gods and
+  // two pact slots from run 2 on, so they keep that by owning The Pantheon and +1 Pact Capacity.
+  9: (e) => {
+    const meta = e.state.meta ?? {};
+    return { ...e, state: { ...e.state, meta: { ...meta, soulNodes: (meta.runsCompleted ?? 0) >= 1 ? ['pantheon', 'capacity_1'] : [] } } };
+  },
   8: (e) => {
     const { ranks, ...run } = e.state.run;
     const devotion = Object.fromEntries(Object.entries(e.state.meta?.devotion ?? {}).map(([g, ids]) => [g, /** @type {string[]} */ (ids).map((id) => (id === 'deepen_rank2' ? 'deepen_depth2' : id))]));

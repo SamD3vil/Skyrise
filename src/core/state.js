@@ -14,7 +14,7 @@ import { RESOURCES } from '../data/resources.js';
  *   congregation: boolean, diggerIntroDone: boolean, lastPopupTick: number, acc: { gamble: number },
  *   stoke: { until: number, readyAt: number }, whisper: { next: number | null, spawn: { until: number, x: number, y: number } | null }
  * }} Run
- * @typedef {{ souls: number, runsCompleted: number, devotion: Record<string, string[]>, godRuns: Record<string, number>, seenUpgrades: string[] }} Meta
+ * @typedef {{ souls: number, runsCompleted: number, devotion: Record<string, string[]>, godRuns: Record<string, number>, seenUpgrades: string[], soulNodes: string[] }} Meta
  * @typedef {{ rng: import('./rng.js').RngState, meta: Meta, run: Run }} GameState
  */
 
@@ -54,5 +54,5 @@ export function createRun(runNumber) {
 
 /** @param {number} seed @returns {GameState} */
 export function createInitialState(seed) {
-  return { rng: makeRng(seed), meta: { souls: 0, runsCompleted: 0, devotion: {}, godRuns: {}, seenUpgrades: [] }, run: createRun(1) };
+  return { rng: makeRng(seed), meta: { souls: 0, runsCompleted: 0, devotion: {}, godRuns: {}, seenUpgrades: [], soulNodes: [] }, run: createRun(1) };
 }

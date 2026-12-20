@@ -13,17 +13,19 @@ import { GODS } from '../data/gods.js';
 import { RESOURCES } from '../data/resources.js';
 import { DIALOGUES } from '../data/dialogue.js';
 import { awardMilestones } from './pacts.js';
-import { soulsAtTick } from './souls.js';
+import { soulsAtTick, soulBonus, soulUnlockedGods } from './souls.js';
 import { revealEntries, riteDef } from './congregation.js';
 
 export { buyFollower, buyRite, riteStatus } from './congregation.js';
 export { deepenPact, deepenStatus, devotionRank, pactDepth } from './pacts.js';
+export { buySoulNode, canBuySoulNode, soulNodeState } from './souls.js';
 import { RARITIES, TUTORIAL_RARITIES } from '../data/rarities.js';
 import { UNALIGNED } from '../data/gods.js';
 
 /** @typedef {import('./state.js').GameState} GameState */
 
-export const MAX_PACTS = 2; // the cap from run 2 on (see maxPacts)
+/** Pact slots with no Souls upgrades, from run 2 on (see maxPacts). */
+export const BASE_PACTS = 1;
 export const SECOND_PACT_LEVEL = 5;
 export const INTRO_CLICKS = 10; // gather actions before Sekmeth speaks in run 1
 /** Run 1: Sekmeth introduces the first Digger this many seconds of game time in... */
@@ -34,21 +36,23 @@ export const POPUP_COOLDOWN_SECONDS = 20;
 /**
  * How many pacts this run can hold, and so how many pact slots are shown.
  * Run 1: 0 until Sekmeth is encountered (his intro opens, which sets `introDone`), then 1.
- * Run 2 on: MAX_PACTS.
+ * Run 2 on: BASE_PACTS plus the Souls tree's Pact Capacity nodes.
  * @param {GameState} s
  */
 export function maxPacts(s) {
-  if (s.run.number !== 1) return MAX_PACTS;
+  if (s.run.number !== 1) return BASE_PACTS + soulBonus(s, 'pactCapacity');
   return s.run.introDone ? 1 : 0;
 }
 
 /**
- * Gods that can be offered as pacts. Run 1 is Sekmeth only; after that all four.
- * (Placeholder for The Pantheon meta upgrade, which does not exist yet.)
+ * Gods that can be offered as pacts: Sekmeth, plus whatever the Souls tree has unlocked (The Pantheon).
+ * Run 1 is Sekmeth only.
  * @param {GameState} s
  */
 export function availableGods(s) {
-  return s.run.number === 1 ? ['sekmeth'] : GODS.map((g) => g.id);
+  if (s.run.number === 1) return ['sekmeth'];
+  const open = new Set(['sekmeth', ...soulUnlockedGods(s)]);
+  return GODS.map((g) => g.id).filter((id) => open.has(id));
 }
 
 /** All active modifiers (pacts, upgrades, meta), each tagged with its source. @param {GameState} s */
@@ -71,7 +75,7 @@ export function activeModifiers(s) {
     if (!up) continue;
     for (let i = 0; i < count; i++) for (const m of up.mods) out.push({ ...m, source: { type: 'upgrade', id, name: up.name } });
   }
-  // Meta upgrades (Souls tree) will append here once they exist.
+  // Souls tree nodes act through maxPacts() and availableGods(); none grants stat modifiers yet.
   return out;
 }
 
@@ -392,7 +396,7 @@ export function debugOffer(s, rarity) {
   return true;
 }
 
-/** Locked gods show as silhouettes. Until The Pantheon exists: Sekmeth in run 1, all four after. @param {GameState} s @param {string} godId */
+/** Locked gods show as silhouettes. Sekmeth in run 1; later runs add what the Souls tree unlocked. @param {GameState} s @param {string} godId */
 export function isGodUnlocked(s, godId) {
   return availableGods(s).includes(godId);
 }

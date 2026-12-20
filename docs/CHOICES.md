@@ -4,8 +4,13 @@
 > Status: **new** = not yet reviewed by the planning session (promote into `docs/design/` or overrule it, then delete the entry). **accepted** = the design owner is fine with it.
 > Consolidated 2026-12-19: every entry the design docs now cover was deleted. What is left is a stopgap and an open tuning question.
 
-## Stopgaps (until The Pantheon, the hub and Souls spending exist)
-- **accepted** "Begin again" starts run 2+ with the same 5-minute timer and all rarities, because The Pantheon, the hub and Soul spending are not built. The design now agrees on 5 minutes for run 2; the hub, Souls tree and The Pantheon purchase are the missing parts.
+## Stopgaps
+- **accepted** Run 2+ still uses the same 5-minute timer and all rarities (no timer-extension nodes exist yet). The hub, Souls tree, The Pantheon and +1 Pact Capacity are built.
+
+## Hub and Souls tree
+- **new** The hub is UI state, not saved: the run-end summary shows, "Continue" opens the hub, "Begin next run" starts the run. Reloading mid-hub shows the summary again; Souls and bought nodes are already in the save.
+- **new** Save v9 → v10: saves that had finished a run keep the old behavior (all four gods, two pact slots) by being given The Pantheon and +1 Pact Capacity for free, so no one loses what they had.
+- **new** Pact slots from run 2 on are 1 + bought capacity nodes (design: run 2 is single-god). `scripts/sim.js` assumes both nodes are bought.
 
 ## XP curve tuning (open)
 - Values and measured level-up counts are in `economy.md` §2e. The open question is the long gaps at the end of a 10-minute run (a later run length) (about 110-145 s against a 60-90 s target). Eased growth at higher levels would fix it. **Not added, waiting for a decision.**

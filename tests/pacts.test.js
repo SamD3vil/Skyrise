@@ -223,8 +223,7 @@ describe('save migrations v2 → v4', () => {
   });
   it('v8 → v9 renames run.ranks to run.depths and deepen_rank2 to deepen_depth2', () => {
     const out = migrate({ version: 8, state: { meta: { devotion: { sekmeth: ['first_pact', 'complete_run', 'deepen_rank2'], vyzemir: [] } }, run: { ranks: { sekmeth: 2 }, pacts: ['sekmeth'] } } });
-    expect(out.version).toBe(9);
-    expect(SAVE_VERSION).toBe(9);
+    expect(out.version).toBe(SAVE_VERSION);
     expect(out.state.run.depths).toEqual({ sekmeth: 2 });
     expect(out.state.run).not.toHaveProperty('ranks');
     expect(out.state.meta.devotion).toEqual({ sekmeth: ['first_pact', 'complete_run', 'deepen_depth2'], vyzemir: [] });

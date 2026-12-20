@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { TickAccumulator } from '../src/core/loop.js';
 import { createInitialState } from '../src/core/state.js';
-import { tick, clickBone, pickUpgrade, durationTicks, endRun, isPaused, advanceDialogue, pickPact, startNewRun, gain, debugOffer, stat, rollUpgradeOffer, markSeen, maxPacts, MAX_PACTS } from '../src/core/game.js';
+import { tick, clickBone, pickUpgrade, durationTicks, endRun, isPaused, advanceDialogue, pickPact, startNewRun, gain, debugOffer, stat, rollUpgradeOffer, markSeen, maxPacts, BASE_PACTS } from '../src/core/game.js';
 import { rollOffer } from '../src/core/offers.js';
 import { makeRng } from '../src/core/rng.js';
 import { RARITIES, TUTORIAL_RARITIES } from '../src/data/rarities.js';
@@ -86,13 +86,15 @@ describe('pact slot cap', () => {
     pickPact(s, 'sekmeth');
     expect(maxPacts(s)).toBe(1);
   });
-  it('run 2 onward has MAX_PACTS slots from the start', () => {
+  it('run 2 onward has BASE_PACTS slots from the start, plus Pact Capacity nodes', () => {
     const s = createInitialState(1);
     s.meta.runsCompleted = 1;
     startNewRun(s);
     expect(s.run.number).toBe(2);
-    expect(maxPacts(s)).toBe(MAX_PACTS);
-    expect(MAX_PACTS).toBe(2);
+    expect(maxPacts(s)).toBe(BASE_PACTS);
+    s.meta.soulNodes = ['pantheon', 'capacity_1'];
+    expect(maxPacts(s)).toBe(2);
+    expect(BASE_PACTS).toBe(1);
   });
 });
 
@@ -156,6 +158,7 @@ describe('pacts and dialogue', () => {
   });
   it('later runs start with a 3-god pact offer, then a second at level 5', () => {
     const s = createInitialState(11);
+    s.meta.soulNodes = ['pantheon', 'capacity_1'];
     endRun(s);
     startNewRun(s);
     expect(s.run.number).toBe(2);
