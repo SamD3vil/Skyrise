@@ -324,7 +324,7 @@ export function createApp(root, ref, hooks) {
           const g = godOf(id);
           slot.append(portrait(g, 'fill'));
           slot.insertAdjacentHTML('beforeend', `<div class="slot-info"><span class="slot-name" style="color:${g.accent}">${g.name}</span>${pips(run.depths[id] ?? 1)}</div>`);
-          attachTooltip(slot, () => `<div class="tip-title" style="color:${g.accent}">${g.name}</div><div class="tip-sub">${g.domain} · depth ${game.pactDepth(ref.state, id)} of ${MAX_PACT_DEPTH}</div>${g.depths.slice(0, game.pactDepth(ref.state, id)).map((r, n) => `<div>D${n + 1}: ${r.text}</div>`).join('')}`);
+          attachTooltip(slot, () => `<div class="tip-title" style="color:${g.accent}">${g.name}</div><div class="tip-sub">${g.domain} · depth ${game.pactDepth(ref.state, id)} of ${MAX_PACT_DEPTH}</div>${game.depthLines(g, game.pactDepth(ref.state, id)).map((l) => `<div>${l}</div>`).join('')}`);
           // The portrait itself opens that god on the Gods tab.
           slot.classList.add('clickable');
           slot.setAttribute('role', 'button');
@@ -377,7 +377,7 @@ export function createApp(root, ref, hooks) {
         const c = document.createElement('div');
         c.className = 'card god-card';
         c.append(portrait(g, 'big'));
-        c.insertAdjacentHTML('beforeend', `<div class="name">${g.name}</div><div class="muted">God of ${g.domain}</div><div class="hint"><span class="muted">Complexity</span> ${complexityHtml(g)}</div><div class="hint">${g.qualifiers.join(', ')}</div><div class="hint"><span class="muted">Favored Resource</span> ${broughtHtml(g)}</div><div class="bonus"><span class="muted">Pact bonus</span><br>${g.depths[0].text}</div>`);
+        c.insertAdjacentHTML('beforeend', `<div class="name">${g.name}</div><div class="muted">God of ${g.domain}</div><div class="hint"><span class="muted">Complexity</span> ${complexityHtml(g)}</div><div class="hint">${g.qualifiers.join(', ')}</div><div class="hint"><span class="muted">Favored Resource</span> ${broughtHtml(g)}</div><div class="bonus"><span class="muted">Pact bonus</span><br>${game.depthLines(g, 1).join('<br>') || 'Baseline pact'}</div>`);
         c.onclick = () => { if (inputReady()) { c.style.setProperty('--rarity', g.accent); flourish('pact', c, () => game.pickPact(ref.state, id)); } };
         return c;
       }));

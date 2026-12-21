@@ -11,7 +11,7 @@ import { RESOURCES } from '../data/resources.js';
  *   clicks: number, introDone: boolean, depths: Record<string, number>, manage: string | null,
  *   newMilestones: { god: string, id: string }[],
  *   followers: Record<string, number>, rites: Record<string, boolean>, revealed: Record<string, boolean>,
- *   congregation: boolean, diggerIntroDone: boolean, lastPopupTick: number, acc: { gamble: number },
+ *   congregation: boolean, diggerIntroDone: boolean, lastPopupTick: number, acc: { gamble: number }, abilityState: Record<string, Record<string, any>>,
  *   stoke: { until: number, readyAt: number }, whisper: { next: number | null, spawn: { until: number, x: number, y: number } | null }
  * }} Run
  * @typedef {{ souls: number, runsCompleted: number, devotion: Record<string, string[]>, godRuns: Record<string, number>, seenUpgrades: string[], soulNodes: string[] }} Meta
@@ -47,6 +47,7 @@ export function createRun(runNumber) {
     acc: { gamble: 0 }, // fractional progress of the auto-gamblers
     stoke: { until: 0, readyAt: 0 }, // Ember: tick the Stoke burst ends / tick it can be used again
     whisper: { next: null, spawn: null }, // Whispers: tick of the next spawn (null = unscheduled), and the live one (x, y in 0..1)
+    abilityState: {}, // pact ability id → its own saved scratch state (core/abilities.js)
     introDone: runNumber > 1, // run 1 opens with Sekmeth's dialogue; later runs go straight to pacts
     ended: false,
     soulsEarned: 0,

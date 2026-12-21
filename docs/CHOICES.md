@@ -29,3 +29,8 @@
 
 ### Devotion ranks 5 to 10
 - No milestones yet. Depth 3 needs rank 4 only.
+
+### Pact depth framework (new)
+- Depth data is `{ stats, abilities, requires }`. A stat line is keyed by stat + kind, so `add` and `mult` on one stat are two lines. A later depth restating an ability id replaces it (that is how an ability improves). Only the highest line's depth is used as the modifier source label ("Sekmeth, depth 3").
+- Sekmeth and Vyzemir carry the stat lines from `gods-pacts.md` (the Shimmer refund and rarity-weight lines are skipped: no such stats yet). Garrak and Aoqaa keep their old stand-ins, now in place (XP ×1.25/×1.5/×2, timer +30/+60/+90 s). Every god's `abilities` is empty until the abilities are built. Sekmeth depth 1 therefore does nothing yet.
+- Ability scratch state lives in `run.abilityState[abilityId]` (reset each run, saved), never in module variables.

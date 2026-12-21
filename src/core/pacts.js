@@ -5,6 +5,7 @@ import { GODS } from '../data/gods.js';
 import { RESOURCES } from '../data/resources.js';
 import { MILESTONES, MAX_DEVOTION_RANK } from '../data/devotion.js';
 import { MAX_PACT_DEPTH } from '../data/pacts.js';
+import { STATS } from '../data/stats.js';
 import { soulBonus } from './souls.js';
 
 /** Pact Capacity with no Souls upgrades, from run 2 on (see pactCapacity). */
@@ -29,6 +30,41 @@ export const freePactCapacity = (s) => Math.max(0, pactCapacity(s) - pactCapacit
 
 /** @typedef {import('./state.js').GameState} GameState */
 /** @typedef {import('../data/pacts.js').Requirement} Requirement */
+/** @typedef {import('../data/pacts.js').AbilityDef} AbilityDef */
+/** @typedef {{ stat: string, kind: 'add' | 'mult', value: number, depth: number, name: string, text: string }} StatEntry a stat line as it stands at a depth: `depth` is where its value came from */
+/** @typedef {AbilityDef & { depth: number }} AbilityEntry an ability as it stands at a depth: `depth` is where this version was granted */
+
+/** A stat line as text, e.g. "+10%", "+2", "×1.5". @param {import('../data/pacts.js').StatLine} line */
+export function formatStatValue(line) {
+  const pct = !!STATS[/** @type {keyof typeof STATS} */ (line.stat)]?.percent;
+  const n = (/** @type {number} */ v) => String(Math.round(v * 1000) / 1000);
+  if (line.kind === 'mult') return `×${n(line.value)}`;
+  return `${line.value >= 0 ? '+' : '-'}${pct ? n(Math.abs(line.value) * 100) + '%' : n(Math.abs(line.value))}`;
+}
+
+/**
+ * What a god grants at `depth` (§3 Pact Depth): one entry per stat line (stat + kind) and per ability id.
+ * A line or ability granted at several depths appears once, with the highest depth's values (in-place
+ * upgrade, never stacking). Order is first appearance. Depth 0 grants nothing.
+ * @param {import('../data/gods.js').GodDef | undefined} god @param {number} depth
+ * @returns {{ stats: StatEntry[], abilities: AbilityEntry[] }}
+ */
+export function depthSheetAt(god, depth) {
+  /** @type {Map<string, StatEntry>} */ const stats = new Map();
+  /** @type {Map<string, AbilityEntry>} */ const abilities = new Map();
+  for (let d = 1; d <= Math.min(depth, god?.depths.length ?? 0); d++) {
+    const def = god?.depths[d - 1];
+    for (const l of def?.stats ?? []) {
+      const name = STATS[/** @type {keyof typeof STATS} */ (l.stat)]?.name ?? l.stat;
+      stats.set(`${l.stat}:${l.kind}`, { ...l, depth: d, name, text: formatStatValue(l) });
+    }
+    for (const a of def?.abilities ?? []) abilities.set(a.id, { ...a, depth: d });
+  }
+  return { stats: [...stats.values()], abilities: [...abilities.values()] };
+}
+
+/** The depth sheet of a god's pact this run. @param {GameState} s @param {string} godId */
+export const depthSheet = (s, godId) => depthSheetAt(GODS.find((g) => g.id === godId), pactDepth(s, godId));
 
 /**
  * Devotion Rank (1 to 10): the highest rank whose milestones, and those of every rank below it,
@@ -125,4 +161,13 @@ export function awardMilestones(s, event, godIds = s.run.pacts) {
   }
   s.run.newMilestones.push(...earned);
   return earned;
+}
+
+/**
+ * One short text line per stat and per ability a god grants at `depth` (tooltips, pact cards).
+ * @param {import('../data/gods.js').GodDef | undefined} god @param {number} depth @returns {string[]}
+ */
+export function depthLines(god, depth) {
+  const sheet = depthSheetAt(god, depth);
+  return [...sheet.stats.map((l) => `${l.text} ${l.name}`), ...sheet.abilities.map((a) => `${a.name}: ${a.text}`)];
 }

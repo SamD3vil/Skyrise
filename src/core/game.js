@@ -13,12 +13,13 @@ import { UPGRADES } from '../data/upgrades.js';
 import { GODS } from '../data/gods.js';
 import { RESOURCES } from '../data/resources.js';
 import { DIALOGUES } from '../data/dialogue.js';
-import { awardMilestones, freePactCapacity } from './pacts.js';
+import { awardMilestones, freePactCapacity, depthSheetAt } from './pacts.js';
+import { runHook } from './abilities.js';
 import { soulsAtTick, soulBonus, soulUnlockedGods } from './souls.js';
 import { revealEntries, revealAutomation, riteDef } from './congregation.js';
 
 export { buyFollower, buyRite, riteStatus } from './congregation.js';
-export { deepenPact, deepenStatus, devotionRank, pactDepth, pactCapacity, pactCapacityUsed, freePactCapacity, BASE_PACT_CAPACITY } from './pacts.js';
+export { depthSheet, depthSheetAt, depthLines, deepenPact, deepenStatus, devotionRank, pactDepth, pactCapacity, pactCapacityUsed, freePactCapacity, BASE_PACT_CAPACITY } from './pacts.js';
 export { buySoulNode, canBuySoulNode, soulNodeState } from './souls.js';
 import { RARITIES, TUTORIAL_RARITIES } from '../data/rarities.js';
 import { UNALIGNED } from '../data/gods.js';
@@ -50,10 +51,8 @@ export function activeModifiers(s) {
   const out = [];
   for (const id of s.run.pacts) {
     const god = GODS.find((g) => g.id === id);
-    // Depths are cumulative: depth N grants the bonuses of depths 1..N.
-    for (let depth = 1; depth <= (s.run.depths[id] ?? 1); depth++) {
-      for (const m of god?.depths[depth - 1]?.mods ?? []) out.push({ ...m, source: { type: 'pact', id, name: `${god?.name}, depth ${depth}` } });
-    }
+    // A stat line upgrades in place across depths (the depth sheet keeps the highest one); abilities act through hooks.
+    for (const l of depthSheetAt(god, s.run.depths[id] ?? 1).stats) out.push({ stat: l.stat, kind: l.kind, value: l.value, source: { type: 'pact', id, name: `${god?.name}, depth ${l.depth}` } });
   }
   for (const id of Object.keys(s.run.rites)) {
     const rite = s.run.rites[id] ? riteDef(id) : undefined;
@@ -90,6 +89,7 @@ export function tick(s) {
   if (isPaused(s)) return;
   s.run.tick++;
   runAutomation(s);
+  runHook(s, 'onTick', {});
   revealEntries(s);
   maybeDiggerIntro(s);
   if (s.run.tick >= durationTicks(s)) endRun(s);
@@ -138,9 +138,10 @@ export function clickBone(s) {
 /** One Shimmers gamble: consumes 1 Bone (caller checks), rolls with the seeded RNG, gains Shimmers. @param {GameState} s */
 function rollGamble(s) {
   s.run.resources.bone -= 1;
-  const odds = shimmerOdds(stat(s, 'shimmerHit').value, stat(s, 'shimmerCrit').value);
+  const { odds } = runHook(s, 'onGambleRoll', { odds: shimmerOdds(stat(s, 'shimmerHit').value, stat(s, 'shimmerCrit').value) });
   const result = rollShimmer(s.rng, odds, stat(s, 'shimmerCritAmount').value);
   gain(s, 'shimmers', result.amount);
+  runHook(s, 'onGamble', { result });
   return result;
 }
 
@@ -196,10 +197,12 @@ export function stoke(s) {
     const flat = stat(s, 'stokeFlat').value;
     s.run.stoke.readyAt = s.run.tick + cooldown;
     gain(s, 'ember', flat);
+    runHook(s, 'onStoke', { flat });
     return { flat };
   }
   s.run.stoke.until = s.run.tick + Math.round(stat(s, 'stokeSeconds').value * TICK_RATE);
   s.run.stoke.readyAt = s.run.stoke.until + cooldown;
+  runHook(s, 'onStoke', { flat: 0 });
   return { flat: 0 };
 }
 
@@ -357,7 +360,7 @@ export function declinePact(s) {
 function openOfferIfNeeded(s) {
   const run = s.run;
   if (run.offer || run.pendingPicks <= 0 || run.ended || run.pactOffersMade === 0) return; // wait for the first pact decision (declining all leaves Unaligned boons)
-  run.offer = rollUpgradeOffer(s);
+  run.offer = runHook(s, 'onLevelUpOffer', { offer: rollUpgradeOffer(s) }).offer;
   run.offerGrades = rollOfferGrades(s, run.offer);
   markSeen(s, run.offer);
 }

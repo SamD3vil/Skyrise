@@ -2,7 +2,7 @@
 // Save system: localStorage JSON envelope { version, savedAt, state } + migrations.
 
 export const SAVE_KEY = 'skyrise.save';
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 const EXPORT_PREFIX = 'SKYRISE1:';
 
 /**
@@ -34,6 +34,9 @@ export const MIGRATIONS = {
   // two pact slots from run 2 on, so they keep that by owning The Pantheon and +1 Pact Capacity.
   // v10 → v11: Grades. A pick stores its Grade: run.upgrades went from id → count to id → [Grade 1, 2, 3 counts]
   // (old picks are Grade 1), and an open offer gets its card Grades (all 1).
+  // v11 → v12: pact abilities keep their own state (run.abilityState). Depth data changed shape (stats and
+  // abilities), but the save only stores depths, so nothing else moves.
+  11: (e) => ({ ...e, state: { ...e.state, run: { ...e.state.run, abilityState: {} } } }),
   10: (e) => {
     const { upgrades = {}, offer = null } = e.state.run;
     const next = Object.fromEntries(Object.entries(upgrades).map(([id, n]) => [id, [n]]));
