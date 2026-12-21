@@ -38,3 +38,7 @@
 - Sekmeth and Vyzemir carry the stat lines from `gods-pacts.md` (the Shimmer refund and rarity-weight lines are skipped: no such stats yet). Garrak and Aoqaa keep their old stand-ins, now in place (XP ×1.25/×1.5/×2, timer +30/+60/+90 s). Abilities are built only for Vyzemir; the other gods' `abilities` are empty, so Sekmeth depth 1 still does nothing.
 - **new** Vyzemir's abilities (§3): Hoard counts **whole 25-Bone steps** (24 Bone = +0%, 25 = +1%) and is a **separate ×(1 + bonus)** on Bone per click, so ×3 at depth 3 with a full Hoard is ×4.5, as the doc's table says. Haggle is a `diggerCost` stat (×0.8) and rounds up per Digger, so the price runs 8, 10, 11 … Tithe pays every tick (0.5% ÷ 10 of held Bone), so it compounds a little within a second, and the Bone it pays gives XP like any gathered Bone. Hoard's current bonus shows under "Per click" in the Bone block.
 - Ability scratch state lives in `run.abilityState[abilityId]` (reset each run, saved), never in module variables.
+
+### Pact deepening vs god choices (new)
+- Deepening a pact is gated every 5 levels, and god choices also appear every 5 levels, on the same beat. A player waiting to deepen can forget and spend Pact Capacity on a new god instead. Minor, but a real trap.
+- Options to weigh: move one cadence off the 5-level beat, show a "pact deepen pending" reminder on the choice screen, or offer the deepen alongside the god choice. Decide in the design session. Don't change the pact or choice logic until then.
