@@ -8,7 +8,6 @@
 - **accepted** Run 2+ still uses the same 5-minute timer and all rarities (no timer-extension nodes exist yet). The hub, Souls tree, The Pantheon and +1 Pact Capacity are built.
 
 ## Code behind the docs (design decided 2026-12-20, not built)
-- Stat math `(base + adds) × mults` (`upgrades-rarities.md`): `computeStat` in `src/core/modifiers.js` and `scripts/sim.js` still use the old order. Re-check Vyzemir, Grades and the depth bonuses after.
 - Resource unlocking: Shimmers, Ember and Whispers should appear only with their god's pact (even mid-run); code still opens all four after The Pantheon.
 - Rank 4 milestone (`meta-progression.md`): not in `src/data/devotion.js` yet.
 

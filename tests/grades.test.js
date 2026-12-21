@@ -41,10 +41,10 @@ describe('Grade magnitude', () => {
   it('a pick keeps the Grade it was rolled at in the modifier pipeline', () => {
     const s = createInitialState(1);
     s.run.pacts = ['vyzemir']; s.run.depths.vyzemir = 1;
-    const base = stat(s, 'boneClick').value;
+    const { base, multiplier } = stat(s, 'boneClick'); // the pact's mult, which now scales the adds too
     addPick(s.run.upgrades, 'nimble_fingers', 1);
     addPick(s.run.upgrades, 'nimble_fingers', 3);
-    expect(stat(s, 'boneClick').value).toBeCloseTo(base + 1 + 1.5);
+    expect(stat(s, 'boneClick').value).toBeCloseTo((base + 1 + 1.5) * multiplier);
     expect(s.run.upgrades.nimble_fingers).toEqual([1, 0, 1]);
     expect(ownedCounts(s.run.upgrades).nimble_fingers).toBe(2);
     expect(activeModifiers(s).filter((m) => m.source.id === 'nimble_fingers')).toHaveLength(2);

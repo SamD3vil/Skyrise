@@ -1,5 +1,5 @@
 // @ts-check
-// Modifier pipeline: stat = base × (all multipliers) + (all bonuses).
+// Modifier pipeline: stat = (base + all adds) × (all multipliers). A ×N card scales the base and every add.
 // Modifiers come from pacts, upgrades and meta upgrades; each carries its source
 // so tooltips can explain a number.
 
@@ -25,7 +25,7 @@ export function computeStat(base, modifiers, stat) {
     else bonus += m.value;
     breakdown.push(m);
   }
-  return { stat, base, multiplier, bonus, value: base * multiplier + bonus, breakdown };
+  return { stat, base, multiplier, bonus, value: (base + bonus) * multiplier, breakdown };
 }
 
 /** Human-readable tooltip lines for a stat result. @param {StatResult} r @param {(n: number) => string} [fmt] */
