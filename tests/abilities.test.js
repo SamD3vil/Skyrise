@@ -54,7 +54,7 @@ describe('ability hooks', () => {
   const grant = (depth = 1) => { sek().depths[0].abilities = [{ id: 'test', name: 'Test', text: 't', params: { x: 3 } }]; return withPact(depth); };
   it('registerAbility rejects an unknown hook', () => {
     expect(() => registerAbility('x', { onNothing() {} })).toThrow(/Unknown hook/);
-    expect(HOOKS).toEqual(['onTick', 'onGambleRoll', 'onGamble', 'onLevelUpOffer', 'onStoke']);
+    expect(HOOKS).toEqual(['onTick', 'onModifiers', 'onGambleRoll', 'onGamble', 'onLevelUpOffer', 'onStoke']);
   });
   it('only abilities the pact grants at its depth run, with their params', () => {
     const calls = [];

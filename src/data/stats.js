@@ -6,6 +6,7 @@ export const STATS = {
   shimmerCrit: { name: 'Shimmer crit chance', base: 0.05, percent: true },
   shimmerCritAmount: { name: 'Shimmer crit amount', base: 2 },
   diggerOutput: { name: 'Digger output (Bone/s each)', base: 0.5 },
+  diggerCost: { name: 'Digger cost', base: 1 }, // a multiplier on the Digger's Bone price (Vyzemir's Haggle)
   autoGambleRate: { name: 'Auto-gambles per second (each)', base: 0.5 },
   emberRate: { name: 'Passive Ember (per second)', base: 0 },
   stokeFlat: { name: 'Stoke flat Ember (when not gathering)', base: 5 },

@@ -191,8 +191,14 @@ export function createApp(root, ref, hooks) {
   attachTooltip(el('capbox'), () => `<div class="tip-title">Pact Capacity</div><div>The total Pact Depth you hold this run. A new god uses 1, and each deepening uses 1.</div>`);
   attachTooltip(el('soulsbox'), () => `<div class="tip-title">Souls</div><div>The number in brackets is what you would earn if the run ended now: one Soul per 5 minutes of run time.</div>`);
 
-  const boneBlock = block('bone', 'Dig for Bone', '<div class="statline"><span>Per click</span><b data-bonestat></b></div>');
+  const boneBlock = block('bone', 'Dig for Bone', '<div class="statline"><span>Per click</span><b data-bonestat></b></div><div class="statline" data-hoardrow style="display:none"><span>Hoard</span><b data-hoardstat></b></div>');
   const boneStat = /** @type {HTMLElement} */ (boneBlock.box.querySelector('[data-bonestat]'));
+  const hoardRow = /** @type {HTMLElement} */ (boneBlock.box.querySelector('[data-hoardrow]'));
+  const hoardStat = /** @type {HTMLElement} */ (boneBlock.box.querySelector('[data-hoardstat]'));
+  attachTooltip(hoardRow, () => {
+    const h = game.hoardBonus(ref.state);
+    return h ? `<div class="tip-title">Hoard</div><div>Vyzemir: +${Math.round(h.step * 100)}% Bone per click for every ${h.per} Bone you hold, up to +${Math.round(h.cap * 100)}%. Spending Bone lowers it.</div>` : '';
+  });
   attachTooltip(/** @type {HTMLElement} */ (boneStat.parentElement), statTip('boneClick', num));
   boneBlock.b.onclick = (ev) => {
     const n = game.clickBone(ref.state);
@@ -454,6 +460,9 @@ export function createApp(root, ref, hooks) {
     const critAmt = game.stat(s, 'shimmerCritAmount').value;
     const odds = shimmerOdds(hitV, critV);
     boneStat.textContent = `+${num(game.stat(s, 'boneClick').value)}`;
+    const hoard = game.hoardBonus(s);
+    hoardRow.style.display = hoard ? '' : 'none';
+    if (hoard) hoardStat.textContent = `+${Math.round(hoard.bonus * 100)}%${hoard.bonus >= hoard.cap ? ' (max)' : ` / ${Math.round(hoard.cap * 100)}%`}`;
     for (const o of OUTCOMES) {
       const p = odds[/** @type {'nothing' | 'hit' | 'crit'} */ (o.k)];
       oddsRow(o.k).querySelector('[data-p]')?.replaceChildren(pct(p));

@@ -112,12 +112,13 @@ export function createCongregationTab(root, ref) {
       const have = s.run.resources[f.resource];
       r.owned.textContent = `×${owned}`;
       r.effect.textContent = effectText(ref, f.id);
-      const max = maxAffordable(f, owned, have);
-      paintBuy(r.buttons['1'], f.resource, 'Buy ×1', have, bulkCost(f, owned, 1));
-      paintBuy(r.buttons['10'], f.resource, 'Buy ×10', have, bulkCost(f, owned, 10));
-      paintBuy(r.buttons.max, f.resource, `Max${max > 0 ? ` (${max})` : ''}`, have, bulkCost(f, owned, Math.max(1, max)));
-      r.buttons['1'].disabled = have < unitCost(f, owned);
-      r.buttons['10'].disabled = have < bulkCost(f, owned, 10);
+      const m = game.followerCostMult(s, f.id); // Haggle etc.
+      const max = maxAffordable(f, owned, have, m);
+      paintBuy(r.buttons['1'], f.resource, 'Buy ×1', have, bulkCost(f, owned, 1, m));
+      paintBuy(r.buttons['10'], f.resource, 'Buy ×10', have, bulkCost(f, owned, 10, m));
+      paintBuy(r.buttons.max, f.resource, `Max${max > 0 ? ` (${max})` : ''}`, have, bulkCost(f, owned, Math.max(1, max), m));
+      r.buttons['1'].disabled = have < unitCost(f, owned, m);
+      r.buttons['10'].disabled = have < bulkCost(f, owned, 10, m);
       r.buttons.max.disabled = max < 1;
     }
     let ritesShown = 0;

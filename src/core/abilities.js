@@ -8,7 +8,9 @@
 // for that moment: handlers read it and MUTATE it to change what happens (e.g. the odds of a gamble).
 //
 // Hooks (where each one fires, and what its ctx holds):
-//   onTick          every unpaused game tick, after automation.            ctx: {}
+//   onTick          every unpaused game tick, after automation.            ctx: { gain(resourceId, amount) }
+//   onModifiers     whenever the active modifiers are collected (stat()).  ctx: { mods: Modifier[] }, push to it.
+//                   Must be cheap and must not change the state: it runs on every stat read.
 //   onGambleRoll    before a Shimmers gamble rolls.                         ctx: { odds: { nothing, hit, crit } }
 //   onGamble        after a gamble rolled and paid.                         ctx: { result: { kind, amount } }
 //   onLevelUpOffer  when a level-up upgrade offer has been rolled.          ctx: { offer: string[] }
@@ -27,7 +29,7 @@ import { depthSheetAt } from './pacts.js';
 /** @typedef {{ s: GameState, godId: string, depth: number, ability: import('./pacts.js').AbilityEntry, params: Record<string, number>, state: Record<string, any> }} HookArgs */
 /** @typedef {(h: HookArgs, ctx: any) => void} Handler */
 
-export const HOOKS = /** @type {const} */ (['onTick', 'onGambleRoll', 'onGamble', 'onLevelUpOffer', 'onStoke']);
+export const HOOKS = /** @type {const} */ (['onTick', 'onModifiers', 'onGambleRoll', 'onGamble', 'onLevelUpOffer', 'onStoke']);
 /** @typedef {typeof HOOKS[number]} HookName */
 
 /** ability id → its handlers. @type {Record<string, Partial<Record<HookName, Handler>>>} */

@@ -16,9 +16,20 @@ import { DIALOGUES } from '../data/dialogue.js';
 import { awardMilestones, freePactCapacity, depthSheetAt } from './pacts.js';
 import { runHook } from './abilities.js';
 import { soulsAtTick, soulBonus, soulUnlockedGods } from './souls.js';
-import { revealEntries, revealAutomation, riteDef } from './congregation.js';
+import { revealEntries, revealAutomation, riteDef, buyFollower as buyFollowerAt } from './congregation.js';
+import './godAbilities.js'; // registers the pact abilities' behavior
+export { hoardBonus } from './godAbilities.js';
 
-export { buyFollower, buyRite, riteStatus } from './congregation.js';
+export { buyRite, riteStatus } from './congregation.js';
+
+/** The cost multiplier of a follower: its `<id>Cost` stat if it has one (Digger: Haggle), else 1. @param {GameState} s @param {string} id */
+export function followerCostMult(s, id) {
+  const key = `${id}Cost`;
+  return key in STATS ? stat(s, /** @type {keyof typeof STATS} */ (key)).value : 1;
+}
+
+/** Buy followers at their current cost (see congregation.buyFollower). @param {GameState} s @param {string} id @param {number | 'max'} qty */
+export const buyFollower = (s, id, qty) => buyFollowerAt(s, id, qty, followerCostMult(s, id));
 export { depthSheet, depthSheetAt, depthLines, deepenPact, deepenStatus, devotionRank, pactDepth, pactCapacity, pactCapacityUsed, freePactCapacity, BASE_PACT_CAPACITY } from './pacts.js';
 export { buySoulNode, canBuySoulNode, soulNodeState } from './souls.js';
 import { RARITIES, TUTORIAL_RARITIES } from '../data/rarities.js';
@@ -66,6 +77,8 @@ export function activeModifiers(s) {
       for (let n = 0; n < count; n++) for (const m of mods) out.push({ ...m, source: { type: 'upgrade', id, name: i ? `${up.name} (Grade ${i + 1})` : up.name } });
     });
   }
+  // Pact abilities that scale a stat (Hoard, Haggle) add their modifiers through the onModifiers hook.
+  out.push(...runHook(s, 'onModifiers', { mods: /** @type {import('./modifiers.js').Modifier[]} */ ([]) }).mods);
   // Souls tree nodes act through pactCapacity() and availableGods(); none grants stat modifiers yet.
   return out;
 }
@@ -89,8 +102,8 @@ export function tick(s) {
   if (isPaused(s)) return;
   s.run.tick++;
   runAutomation(s);
-  runHook(s, 'onTick', {});
-  revealEntries(s);
+  runHook(s, 'onTick', { gain: (/** @type {string} */ id, /** @type {number} */ n) => gain(s, id, n) });
+  revealEntries(s, (id) => followerCostMult(s, id));
   maybeDiggerIntro(s);
   if (s.run.tick >= durationTicks(s)) endRun(s);
 }
