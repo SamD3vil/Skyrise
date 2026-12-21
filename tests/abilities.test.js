@@ -89,7 +89,7 @@ describe('ability hooks', () => {
     let seen = null;
     registerAbility('test', { onGambleRoll: (h, ctx) => { ctx.odds = { nothing: 0, hit: 1, crit: 0 }; }, onGamble: (h, ctx) => { seen = ctx.result; } });
     const s = grant();
-    for (let i = 0; i < 10; i++) expect(gamble(s)).toEqual({ kind: 'hit', amount: 1 });
+    for (let i = 0; i < 10; i++) expect(gamble(s)).toMatchObject({ kind: 'hit', amount: 1 });
     expect(seen).toEqual({ kind: 'hit', amount: 1 });
   });
   it('an ability keeps its own saved state (a pity counter)', () => {
@@ -135,7 +135,7 @@ describe('Pact tab', () => {
     expect(html).toContain('<b>+10%</b>');
     expect(html).toContain('<b>+20%</b>');
     // Only the upgraded stat shows an arrow; a stat new at this depth does not.
-    expect(html.match(/→/g)).toHaveLength(1);
+    expect(html.match(/→/g)).toHaveLength(2); // hit chance and refund
     expect(html).toContain('+10% →</span> <b>+20%</b>');
   });
   it('shows the merged current bonuses above the ladder', () => {
@@ -148,6 +148,7 @@ describe('Pact tab', () => {
     expect(godPactHtml(sek(), withPact(0))).toContain('None yet.');
   });
   it('lights the reached depths, dims the rest, and shows the baseline on an empty depth 1', () => {
+    sek().depths[0].abilities = []; // Sekmeth's real depth 1 has Pity; the empty-baseline text needs none
     const html = godPactHtml(sek(), withPact(1));
     expect(html).toContain('Baseline: no bonus yet.');
     expect(html.match(/depth-row reached/g)).toHaveLength(1);

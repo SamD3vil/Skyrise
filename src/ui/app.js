@@ -1,5 +1,5 @@
 // @ts-check
-import { GODS } from '../data/gods.js';
+import { GODS, godTitle } from '../data/gods.js';
 import { RESOURCES } from '../data/resources.js';
 import { UPGRADES, stackLimit } from '../data/upgrades.js';
 import { STATS } from '../data/stats.js';
@@ -80,7 +80,7 @@ export function createApp(root, ref, hooks) {
     <div class="vn-box"><div class="vn-name" data-el="vnname"></div><div class="vn-text" data-el="vntext"></div><div class="vn-next">click to continue ▸</div></div>
   </div>
   <div class="overlay" data-el="pact"><div class="overlay-inner"><h2 data-el="pacttitle"></h2><div class="cards" data-el="pactcards"></div><button data-act="declinepact" data-el="declinepact">Decline</button></div></div>
-  <div class="overlay" data-el="offer"><div class="overlay-inner"><h2>Level up: choose an upgrade</h2><div class="cards" data-el="cards"></div></div></div>
+  <div class="overlay" data-el="offer"><div class="overlay-inner"><h2>Level up: choose an upgrade</h2><div class="cards" data-el="cards"></div><button data-act="reroll" data-el="reroll" hidden></button></div></div>
   <div class="overlay" data-el="confirm"><div class="overlay-inner dialog-box"><h2>End this run?</h2><p data-el="confirmtext"></p><div class="row"><button data-act="cancelend">Keep playing</button><button data-act="confirmend">End run</button></div></div></div>
   <div class="overlay" data-el="over"><div class="overlay-inner dialog-box"><h2>The sky falls</h2><p data-el="overtext"></p><div class="muted" data-el="overdevotion"></div><button data-act="tohub">Continue</button></div></div>
   <div class="overlay hub-overlay" data-el="hub"></div>
@@ -255,7 +255,11 @@ export function createApp(root, ref, hooks) {
     el('confirmtext').textContent = `You will earn ${n} Soul${n === 1 ? '' : 's'} (a Soul every 5 minutes).`;
     setConfirm(true);
   };
-  btn('declinepact').onclick = () => { if (inputReady()) game.declinePact(ref.state); };
+  btn('reroll').onclick = (ev) => {
+    if (!inputReady()) return;
+    if (game.rerollOffer(ref.state) === 'failed') floatText(ev, 'Reroll failed', 'fail'); // the overlay closes, so say why
+  };
+  btn('declinepact').onclick =() => { if (inputReady()) game.declinePact(ref.state); };
   btn('cancelend').onclick = () => setConfirm(false);
   btn('confirmend').onclick = () => { setConfirm(false); game.endRun(ref.state); };
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && confirmOpen) setConfirm(false); });
@@ -294,6 +298,7 @@ export function createApp(root, ref, hooks) {
       commit();
     }, PICK_FLOURISH_MS);
   }
+
 
   /** Rebuild an overlay's children only when its key changes. @type {Record<string, string>} */
   const shown = {};
@@ -383,7 +388,7 @@ export function createApp(root, ref, hooks) {
         const c = document.createElement('div');
         c.className = 'card god-card';
         c.append(portrait(g, 'big'));
-        c.insertAdjacentHTML('beforeend', `<div class="name" style="color:${g.accent}">${g.name}</div><div class="muted">God of ${g.domain}</div><div class="hint"><span class="muted">Favored Resource</span> ${broughtHtml(g)}</div><div class="hint">(${g.qualifiers.join(', ')})</div><div class="hint"><span class="muted">Complexity</span> ${complexityHtml(g)}</div><div class="bonus"><span class="muted">Pact bonus</span><br>${game.depthLines(g, 1).join('<br>') || 'Baseline pact'}</div>`);
+        c.insertAdjacentHTML('beforeend', `<div class="name" style="color:${g.accent}">${g.name}</div><div class="muted">${godTitle(g)}</div><div class="hint"><span class="muted">Favored Resource</span> ${broughtHtml(g)}</div><div class="hint">(${g.qualifiers.join(', ')})</div><div class="hint"><span class="muted">Complexity</span> ${complexityHtml(g)}</div><div class="bonus"><span class="muted">Pact bonus</span><br>${game.depthLines(g, 1).join('<br>') || 'Baseline pact'}</div>`);
         c.onclick = () => { if (inputReady()) { c.style.setProperty('--rarity', g.accent); flourish('pact', c, () => game.pickPact(ref.state, id)); } };
         return c;
       }));
@@ -393,6 +398,12 @@ export function createApp(root, ref, hooks) {
   function renderUpgradeOffer() {
     const offer = ref.state.run.offer;
     el('offer').classList.toggle('open', !!offer);
+    const rr = game.rerollStatus(ref.state); // Sekmeth's Reroll: the fail risk is on the button
+    el('reroll').hidden = !rr;
+    if (rr) {
+      el('reroll').textContent = `${rr.name} (${Math.round(rr.failChance * 100)}% chance to fail and lose this pick)`;
+      /** @type {HTMLButtonElement} */ (el('reroll')).disabled = rr.used;
+    }
     rebuild('offer', offer ? offer.map((id) => id + (ref.state.run.offerGrades?.[id] ?? 1)).join(',') : '', () => {
       el('cards').replaceChildren(...(offer ?? []).map((id) => {
         const up = /** @type {NonNullable<typeof UPGRADES[number]>} */ (UPGRADES.find((u) => u.id === id));

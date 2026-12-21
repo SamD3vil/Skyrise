@@ -42,3 +42,15 @@
 ### Pact deepening vs god choices (new)
 - Deepening a pact is gated every 5 levels, and god choices also appear every 5 levels, on the same beat. A player waiting to deepen can forget and spend Pact Capacity on a new god instead. Minor, but a real trap.
 - Options to weigh: move one cadence off the 5-level beat, show a "pact deepen pending" reminder on the choice screen, or offer the deepen alongside the god choice. Decide in the design session. Don't change the pact or choice logic until then.
+
+### Sekmeth's depth bonuses (new)
+- The design is silent on a few details. A **refunded miss gives the Bone back without XP** (the Bone was not gathered). The refund roll is skipped at 0% so other runs keep the same random sequence.
+- **Pity** (3 misses in a row, a placeholder) guarantees a plain hit (no crit). A pity hit resets the miss streak like any hit. The streak is in `run.abilityState.pity`.
+- **Reroll** is once per level-up; the "used" flag is `run.abilityState.reroll.used`, reset when a fresh offer opens, so no save migration was needed. A failed reroll closes the offer and spends the pick (`pendingPicks` drops by 1). The fail roll uses the seeded PRNG.
+- **Rarity weights +50%** is the `rarityWeight` stat (×1.5), applied to every tier above Mortal in `rollUpgradeOffer`. Steadier Reroll reuses the `reroll` ability id, restated at depth 3, so it replaces Reroll in place.
+
+### Sekmeth depth 2: Jackpot instead of Pity? (new, for the next design session)
+- Idea (not built): replace Pity at depth 2 with **Jackpot**, which adds a **1% chance of a Super Crit** paying **×10 a normal crit's return**. Pity at 3 misses is rare at depth 2 (about 4% of streaks), so it is a weak ability slot there.
+- Numbers to check before deciding: a crit pays 2 at depth 2, so a Super Crit pays about 20. If the 1% is rolled on every gamble, that adds about +0.2 Shimmers per Bone, roughly +25% on the depth 2 yield of about 0.75, which is a lot for one ability. At depth 3 (crit amount 4) a Super Crit pays 40, so the yield rises more. It may need to be 0.5%, or to replace part of the crit chance rather than add to it.
+- ❓ Open: does the 1% come out of the existing crit chance or sit on top (the hit-plus-crit clamp in `shimmerOdds` still holds either way)? Does Jackpot replace Pity, or does Pity stay at depth 1 or 2 alongside it? The extra variance also changes the gambler feel: rare, big, swingy, which suits Sekmeth's "probability you can lean on, at a price".
+- Current state in code: Pity (3 misses) at depth 2, unchanged.

@@ -14,7 +14,7 @@ import { GODS } from '../data/gods.js';
 import { RESOURCES } from '../data/resources.js';
 import { DIALOGUES } from '../data/dialogue.js';
 import { awardMilestones, freePactCapacity, depthSheetAt } from './pacts.js';
-import { runHook } from './abilities.js';
+import { runHook, activeAbilities } from './abilities.js';
 import { soulsAtTick, soulBonus, soulUnlockedGods } from './souls.js';
 import { revealEntries, revealAutomation, riteDef, buyFollower as buyFollowerAt } from './congregation.js';
 import './godAbilities.js'; // registers the pact abilities' behavior
@@ -158,7 +158,12 @@ function rollGamble(s) {
   const result = rollShimmer(s.rng, odds, stat(s, 'shimmerCritAmount').value);
   gain(s, 'shimmers', result.amount);
   runHook(s, 'onGamble', { result });
-  return result;
+  // Sekmeth's refund: a miss may give its Bone back (no XP: the Bone was not gathered). The roll is
+  // skipped at 0% so games without the stat keep the same random sequence.
+  const refund = stat(s, 'shimmerRefund').value;
+  const refunded = result.kind === 'nothing' && refund > 0 && nextFloat(s.rng) < refund;
+  if (refunded) s.run.resources.bone += 1;
+  return { ...result, refunded };
 }
 
 /** Shimmers gamble by hand. @param {GameState} s @returns {{ kind: string, amount: number } | null} */
@@ -376,9 +381,47 @@ export function declinePact(s) {
 function openOfferIfNeeded(s) {
   const run = s.run;
   if (run.offer || run.pendingPicks <= 0 || run.ended || run.pactOffersMade === 0) return; // wait for the first pact decision (declining all leaves Unaligned boons)
+  rollOfferNow(s);
+  (run.abilityState.reroll ??= {}).used = false; // each level-up has its own reroll
+}
+
+/** Roll the cards, rarity, then Grade of the open offer (a fresh offer, or a reroll). @param {GameState} s */
+function rollOfferNow(s) {
+  const run = s.run;
   run.offer = runHook(s, 'onLevelUpOffer', { offer: rollUpgradeOffer(s) }).offer;
   run.offerGrades = rollOfferGrades(s, run.offer);
   markSeen(s, run.offer);
+}
+
+/**
+ * Sekmeth's Reroll state for the open offer: null without an open offer or the ability, else
+ * { failChance, used, name }. The UI shows the risk on the button. @param {GameState} s
+ */
+export function rerollStatus(s) {
+  const a = s.run.offer ? activeAbilities(s).find((x) => x.ability.id === 'reroll') : undefined;
+  if (!a) return null;
+  return { failChance: a.ability.params?.failChance ?? 0, used: !!s.run.abilityState.reroll?.used, name: a.ability.name };
+}
+
+/**
+ * Reroll the open level-up offer, once per level-up. With the ability's fail chance (seeded RNG) the
+ * reroll offers nothing and the pick is lost; otherwise rarity, card and Grade are all rolled again.
+ * @param {GameState} s @returns {'failed' | 'rerolled' | null} null if it is not allowed
+ */
+export function rerollOffer(s) {
+  const st = rerollStatus(s);
+  if (!st || st.used) return null;
+  s.run.abilityState.reroll.used = true;
+  if (nextFloat(s.rng) < st.failChance) {
+    s.run.offer = null;
+    s.run.offerGrades = null;
+    s.run.pendingPicks--;
+    s.run.lastPopupTick = s.run.tick;
+    advanceFlow(s);
+    return 'failed';
+  }
+  rollOfferNow(s);
+  return 'rerolled';
 }
 
 /** Remember upgrades you have been offered, for the Upgrades tab (permanent, across runs). @param {GameState} s @param {string[]} ids */
@@ -395,7 +438,8 @@ export function markSeen(s, ids) {
 export function rollUpgradeOffer(s) {
   const run = s.run;
   const pool = UPGRADES.filter((u) => (run.pacts.length ? run.pacts.includes(u.god) : u.god === UNALIGNED.id));
-  const rarities = RARITIES.filter((r) => run.number > 1 || TUTORIAL_RARITIES.includes(r.id));
+  const boost = stat(s, 'rarityWeight').value; // Sekmeth depth 3: every tier above Mortal
+  const rarities = RARITIES.filter((r) => run.number > 1 || TUTORIAL_RARITIES.includes(r.id)).map((r) => (r.id === 'mortal' ? r : { ...r, weight: r.weight * boost }));
   return rollOffer(s.rng, pool, ownedCounts(run.upgrades), rarities, 3);
 }
 

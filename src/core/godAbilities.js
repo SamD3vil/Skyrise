@@ -36,6 +36,15 @@ registerAbility('haggle', {
   },
 });
 
+// Pity (Sekmeth): after `misses` misses in a row the next gamble is a guaranteed hit. The streak is
+// saved in this ability's own run state, and a pity hit resets it like any other hit.
+registerAbility('pity', {
+  onGambleRoll: ({ state, params }, ctx) => {
+    if ((state.misses ?? 0) >= params.misses) ctx.odds = { nothing: 0, hit: 1, crit: 0 };
+  },
+  onGamble: ({ state }, ctx) => { state.misses = ctx.result.kind === 'nothing' ? (state.misses ?? 0) + 1 : 0; },
+});
+
 // Tithe: interest on the held Bone, paid every tick (rate is per second).
 registerAbility('tithe', {
   onTick: ({ s, params }, ctx) => ctx.gain('bone', (s.run.resources.bone * params.rate) / TICK_RATE),

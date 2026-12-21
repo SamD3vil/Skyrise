@@ -2,6 +2,7 @@
 // One god's detail view, used by the Gods tab:
 // General (labels, flavor), Pact (depth bonuses + Deepen with its requirements checklist) and
 // Devotion (the Devotion Rank ladder). Deepening is offered only for a god you have a pact with this run.
+import { godTitle } from '../data/gods.js';
 import { MILESTONES } from '../data/devotion.js';
 import { MAX_PACT_DEPTH } from '../data/pacts.js';
 import { MAX_DEVOTION_RANK } from '../data/devotion.js';
@@ -51,7 +52,7 @@ export function godGeneralHtml(g, s) {
       <div class="muted">${g.species}</div>
       <div class="flavor">${g.flavor}</div>
       <div class="facts">
-        <div><span class="muted">Domain</span> God of ${g.domain}</div>
+        <div><span class="muted">Domain</span> ${godTitle(g)}</div>
         <div><span class="muted">Favored resource</span> ${favoredHtml(g)}</div>
         <div><span class="muted">Playstyle</span> ${playstyleHtml(g)}</div>
         <div><span class="muted">Complexity</span> ${complexityHtml(g)}</div>
