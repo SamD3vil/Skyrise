@@ -2,7 +2,7 @@
 // Save system: localStorage JSON envelope { version, savedAt, state } + migrations.
 
 export const SAVE_KEY = 'skyrise.save';
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 const EXPORT_PREFIX = 'SKYRISE1:';
 
 /**
@@ -36,6 +36,9 @@ export const MIGRATIONS = {
   // (old picks are Grade 1), and an open offer gets its card Grades (all 1).
   // v11 → v12: pact abilities keep their own state (run.abilityState). Depth data changed shape (stats and
   // abilities), but the save only stores depths, so nothing else moves.
+  // v12 → v13: run.gathered (total gained per resource this run, for the "gather" milestones). A run saved
+  // before this starts at 0, so it can only undercount.
+  12: (e) => ({ ...e, state: { ...e.state, run: { ...e.state.run, gathered: {} } } }),
   11: (e) => ({ ...e, state: { ...e.state, run: { ...e.state.run, abilityState: {} } } }),
   10: (e) => {
     const { upgrades = {}, offer = null } = e.state.run;

@@ -120,9 +120,12 @@ export function startNewRun(s) {
 export function gain(s, id, amount) {
   if (amount <= 0) return;
   s.run.resources[id] += amount;
+  s.run.gathered[id] = (s.run.gathered[id] ?? 0) + amount;
   const xpEach = RESOURCES.find((r) => r.id === id)?.xp ?? 0;
   const levels = applyXp(s.run, amount * xpEach * stat(s, 'xpGain').value);
   if (levels) s.run.pendingPicks += levels;
+  const favoring = GODS.find((g) => g.favoredResource === id);
+  if (favoring) awardMilestones(s, 'gather', [favoring.id]); // mid-run: the god's "gather" milestone is due as soon as it is reached
   advanceFlow(s);
 }
 

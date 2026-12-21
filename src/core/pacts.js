@@ -144,7 +144,7 @@ export function deepenPact(s, godId) {
 /**
  * Award the milestones triggered by `event`. A 'run_end' also counts the finished run for each
  * god. Newly earned ones are returned and recorded in `run.newMilestones` (shown in the UI).
- * @param {GameState} s @param {'pact' | 'run_end' | 'deepen'} event @param {string[]} [godIds] default: this run's pacts
+ * @param {GameState} s @param {'pact' | 'run_end' | 'deepen' | 'gather'} event @param {string[]} [godIds] default: this run's pacts
  * @returns {{ god: string, id: string }[]}
  */
 export function awardMilestones(s, event, godIds = s.run.pacts) {

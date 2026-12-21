@@ -8,7 +8,10 @@
 - **accepted** Run 2+ still uses the same 5-minute timer and all rarities (no timer-extension nodes exist yet). The hub, Souls tree, The Pantheon and +1 Pact Capacity are built.
 
 ## Code behind the docs
-- Rank 4 milestone (`meta-progression.md`): not in `src/data/devotion.js` yet.
+- **new** Rank 4 milestone "Gather 300" (`meta-progression.md` §4) is built in `src/data/devotion.js`, so Pact Depth 3 can be bought. Choices the doc is silent on:
+  - "Gathered" is every gain of the resource in the run (clicks, gambles, Ember, Whispers, Diggers, debug), counted in `run.gathered` (save v13) and never reduced by spending.
+  - The milestone needs no pact with the god, and is checked when the gain happens (event `gather`), not at run end.
+  - The 300 is a placeholder from the doc, not tuned. It is one number for every god, and the resources come at very different rates: Bone is easy (Vyzemir, clicks and Diggers) while 300 Whispers (Aoqaa, caught at random) is hard. We may have to tweak the numbers, possibly per god. Tune with `npm run sim` and playtests.
 
 ## Decided in code (new)
 - **new** Resource unlocks (`economy.md` §2c.1) are built: `resourceAvailable` is true for Bone, and for another resource only while its god is in `run.pacts` (`unlockedBy` in `src/data/resources.js`). No save fields change, so no version bump. The Pantheon opens gods only.
