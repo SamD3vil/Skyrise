@@ -123,22 +123,40 @@ describe('ability hooks', () => {
 });
 
 describe('Pact tab', () => {
-  it('lists one line per stat with its current value, then the abilities', () => {
-    sek().depths[1].abilities = [{ id: 'test', name: 'Test', text: 'does a thing' }];
-    const s = withPact(3);
-    const html = godPactHtml(sek(), s);
-    expect(html.match(/<li class="got"><span class="muted">Shimmer hit chance/g)).toHaveLength(1);
+  it('shows each depth once, with only the bonus that depth adds', () => {
+    sek().depths[0].abilities = [{ id: 'test', name: 'Test', text: 'does a thing' }];
+    const html = godPactHtml(sek(), withPact(3));
+    expect(html.match(/class="depth-row /g)).toHaveLength(3);
+    // Once in the current bonuses, once in the depth 2 row, once in the depth 3 row.
+    expect(html.match(/Shimmer hit chance/g)).toHaveLength(3);
+    const ladder = html.slice(html.indexOf('depth-ladder'));
+    expect(ladder.indexOf('Depth 1')).toBeLessThan(ladder.indexOf('<b>Test</b>'));
+    expect(ladder.indexOf('<b>Test</b>')).toBeLessThan(ladder.indexOf('Depth 2'));
+    expect(html).toContain('<b>+10%</b>');
     expect(html).toContain('<b>+20%</b>');
-    expect(html).not.toContain('<b>+10%</b>');
-    expect(html.indexOf('data-stats')).toBeLessThan(html.indexOf('data-abilities'));
-    expect(html).toContain('<b>Test</b>');
+    // Only the upgraded stat shows an arrow; a stat new at this depth does not.
+    expect(html.match(/→/g)).toHaveLength(1);
+    expect(html).toContain('+10% →</span> <b>+20%</b>');
   });
-  it('shows what the next depth changes, and the baseline when depth 1 is empty', () => {
+  it('shows the merged current bonuses above the ladder', () => {
+    const html = godPactHtml(sek(), withPact(3));
+    expect(html.indexOf('Current bonuses')).toBeLessThan(html.indexOf('depth-ladder'));
+    // Current block holds the final value once: +20% (not the +10% it replaced).
+    const current = html.slice(html.indexOf('current-bonuses'), html.indexOf('depth-ladder'));
+    expect(current).toContain('<b>+20%</b>');
+    expect(current).not.toContain('+10%');
+    expect(godPactHtml(sek(), withPact(0))).toContain('None yet.');
+  });
+  it('lights the reached depths, dims the rest, and shows the baseline on an empty depth 1', () => {
     const html = godPactHtml(sek(), withPact(1));
     expect(html).toContain('Baseline: no bonus yet.');
-    expect(html).toContain('New: Shimmer hit chance <b>+10%</b>');
-    const html2 = godPactHtml(sek(), withPact(2));
-    expect(html2).toContain('→ +20% at depth 3');
+    expect(html.match(/depth-row reached/g)).toHaveLength(1);
+    expect(html.match(/depth-row locked/g)).toHaveLength(2);
+    expect(html).toContain('deepen-card');
+  });
+  it('has no deepen card with no pact or at max depth', () => {
+    expect(godPactHtml(sek(), withPact(0))).not.toContain('deepen-card');
+    expect(godPactHtml(sek(), withPact(3))).not.toContain('deepen-card');
   });
 });
 

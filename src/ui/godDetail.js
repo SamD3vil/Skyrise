@@ -61,32 +61,41 @@ export function godGeneralHtml(g, s) {
 }
 
 /**
- * Pact: one line per stat with its current value, then the abilities, then Deepen with its requirements
- * checklist. What the next depth changes is shown dimmed, so a deepening is never a surprise.
+ * Pact: one row per depth, showing only what that depth adds (reached depths lit, the rest dimmed), so
+ * nothing repeats and no arrows point ahead. Deepening sits below in its own card: the next depth's
+ * requirements checklist and one button.
  * @param {import('../data/gods.js').GodDef} g @param {import('../core/state.js').GameState} s
  */
 export function godPactHtml(g, s) {
   const st = game.deepenStatus(s, g.id);
-  const now = game.depthSheetAt(g, st.depth);
-  const next = st.depth >= 1 && st.depth < MAX_PACT_DEPTH ? game.depthSheetAt(g, st.nextDepth) : null;
-  const nextStat = (/** @type {{ stat: string, kind: string, text: string }} */ l) => next?.stats.find((n) => n.stat === l.stat && n.kind === l.kind && n.text !== l.text);
-  const statRows = now.stats.map((l) => {
-    const up = nextStat(l);
-    return `<li class="got"><span class="muted">${l.name}</span> <b>${l.text}</b>${up ? ` <span class="muted">→ ${up.text} at depth ${st.nextDepth}</span>` : ''}</li>`;
+  const rows = Array.from({ length: MAX_PACT_DEPTH }, (_, i) => {
+    const d = i + 1;
+    const sheet = game.depthSheetAt(g, d);
+    const before = d > 1 ? game.depthSheetAt(g, d - 1) : null;
+    const lines = [
+      // An upgrade of a stat from an earlier depth shows the change ("x1.5 → x2"), not a second bonus.
+      ...sheet.stats.filter((l) => l.depth === d).map((l) => {
+        const prev = before?.stats.find((p) => p.stat === l.stat && p.kind === l.kind);
+        const change = prev && prev.text !== l.text ? `<span class="muted">${prev.text} →</span> ` : '';
+        return `<li><span class="muted">${l.name}</span> ${change}<b>${l.text}</b></li>`;
+      }),
+      ...sheet.abilities.filter((a) => a.depth === d).map((a) => `<li><b>${a.name}</b> <span class="muted">${a.text}</span>${before?.abilities.some((b) => b.id === a.id) ? ' <span class="muted">(improved)</span>' : ''}</li>`),
+    ];
+    const state = d <= st.depth ? 'reached' : 'locked';
+    const body = lines.length ? lines.join('') : `<li class="muted">${d === 1 ? 'Baseline: no bonus yet.' : 'No new bonus.'}</li>`;
+    return `<li class="depth-row ${state}"><div class="depth-head"><b>Depth ${d}</b></div><ul class="plain depth-bonuses">${body}</ul></li>`;
   });
-  const newStats = next ? next.stats.filter((n) => !now.stats.some((l) => l.stat === n.stat && l.kind === n.kind)) : [];
-  const nowAbility = (/** @type {string} */ id) => now.abilities.find((a) => a.id === id);
-  const newAbilities = next ? next.abilities.filter((a) => nowAbility(a.id)?.depth !== a.depth) : [];
-  const abilityRows = now.abilities.map((a) => `<li class="got"><b>${a.name}</b> <span class="muted">${a.text}</span></li>`);
-  const nextRows = [
-    ...newStats.map((l) => `<li class="muted">New: ${l.name} <b>${l.text}</b></li>`),
-    ...newAbilities.map((a) => `<li class="muted">${nowAbility(a.id) ? 'Improved' : 'New'}: <b>${a.name}</b> ${a.text}</li>`),
-  ];
   const deepen = st.depth >= 1 && st.depth < MAX_PACT_DEPTH
-    ? '<div class="deepen"><div class="muted" data-next></div><ul class="plain checklist" data-reqs></ul><button data-deepen></button></div>'
+    ? '<div class="deepen-card"><div class="deepen-head" data-next></div><ul class="plain checklist" data-reqs></ul><button data-deepen></button></div>'
     : `<p class="muted">${st.depth === 0 ? 'No pact with this god this run.' : 'Deepest pact reached.'}</p>`;
-  const empty = st.depth >= 1 && !statRows.length && !abilityRows.length ? '<li class="muted">Baseline: no bonus yet.</li>' : '';
-  return `<h3>Pact depth ${st.depth} of ${MAX_PACT_DEPTH}</h3><ul class="plain depth-list" data-stats>${statRows.join('')}${empty}</ul>${abilityRows.length ? `<h3>Abilities</h3><ul class="plain depth-list" data-abilities>${abilityRows.join('')}</ul>` : ''}${nextRows.length ? `<h3>At depth ${st.nextDepth}</h3><ul class="plain depth-list" data-next-depth>${nextRows.join('')}</ul>` : ''}${deepen}`;
+  // Everything active right now, merged as the game applies it (a stat upgraded at a later depth shows its final value once).
+  const cur = game.depthSheetAt(g, st.depth);
+  const curRows = [
+    ...cur.stats.map((l) => `<li><span class="muted">${l.name}</span> <b>${l.text}</b></li>`),
+    ...cur.abilities.map((a) => `<li><b>${a.name}</b> <span class="muted">${a.text}</span></li>`),
+  ];
+  const current = `<div class="current-bonuses"><div class="depth-head"><b>Current bonuses</b></div>${curRows.length ? `<ul class="plain depth-bonuses">${curRows.join('')}</ul>` : '<p class="muted">None yet.</p>'}</div>`;
+  return `${current}<ul class="plain depth-ladder">${rows.join('')}</ul>${deepen}`;
 }
 
 /** Devotion: the rank ladder from 1 to 10; each rank shows the milestone that unlocks it. @param {import('../data/gods.js').GodDef} g @param {import('../core/state.js').GameState} s */
@@ -124,7 +133,7 @@ export function updateGodDetail(container, g, ref) {
   const d = /** @type {HTMLButtonElement | null} */ (container.querySelector('[data-deepen]'));
   if (!d) return;
   const st = game.deepenStatus(ref.state, g.id);
-  setHtml(/** @type {HTMLElement} */ (container.querySelector('[data-next]')), `To reach depth ${st.nextDepth}:`);
+  setHtml(/** @type {HTMLElement} */ (container.querySelector('[data-next]')), `Requirements for depth ${st.nextDepth}`);
   setHtml(/** @type {HTMLElement} */ (container.querySelector('[data-reqs]')), checklistHtml(st));
   setHtml(d, `Deepen to depth ${st.nextDepth}`);
   d.disabled = !st.canDeepen;
