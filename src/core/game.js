@@ -15,7 +15,7 @@ import { RESOURCES } from '../data/resources.js';
 import { DIALOGUES } from '../data/dialogue.js';
 import { awardMilestones, freePactCapacity } from './pacts.js';
 import { soulsAtTick, soulBonus, soulUnlockedGods } from './souls.js';
-import { revealEntries, riteDef } from './congregation.js';
+import { revealEntries, revealAutomation, riteDef } from './congregation.js';
 
 export { buyFollower, buyRite, riteStatus } from './congregation.js';
 export { deepenPact, deepenStatus, devotionRank, pactDepth, pactCapacity, pactCapacityUsed, freePactCapacity, BASE_PACT_CAPACITY } from './pacts.js';
@@ -146,7 +146,7 @@ function rollGamble(s) {
 
 /** Shimmers gamble by hand. @param {GameState} s @returns {{ kind: string, amount: number } | null} */
 export function gamble(s) {
-  if (isPaused(s) || s.run.resources.bone < 1) return null;
+  if (isPaused(s) || !resourceAvailable(s, 'shimmers') || s.run.resources.bone < 1) return null;
   s.run.clicks++;
   const result = rollGamble(s);
   advanceFlow(s); // a miss gains nothing but still counts as a click
@@ -158,10 +158,16 @@ export const WHISPER_MIN_SECONDS = 20;
 export const WHISPER_MAX_SECONDS = 40;
 export const LISTENER_CAP = 0.9;
 
-/** Is this resource in play this run? Run 1 has Bone and Shimmers only (§2c.1). @param {GameState} s @param {string} id */
+/**
+ * Is this resource in play this run? Bone always is. Every other resource opens when its god is pacted
+ * (even mid-run, at a level-5 offer) and stays open for the rest of the run (§2c.1). The Pantheon opens
+ * gods only, so it does not change this. Run 1 has Bone and Shimmers (Sekmeth is given).
+ * @param {GameState} s @param {string} id
+ */
 export function resourceAvailable(s, id) {
   const r = RESOURCES.find((x) => x.id === id);
-  return !!r && r.gatherable && (r.tutorial || s.run.number > 1);
+  if (!r || !r.gatherable) return false;
+  return r.unlockedBy === null || s.run.pacts.includes(r.unlockedBy);
 }
 
 /** Is the Stoke burst running? @param {GameState} s */
@@ -322,6 +328,8 @@ export function pickPact(s, id) {
   if (!s.run.pactOffer || !s.run.pactOffer.includes(id) || freePactCapacity(s) < 1) return false;
   s.run.pacts.push(id);
   s.run.depths[id] = 1; // depth 1 is the free pact
+  const res = RESOURCES.find((r) => r.unlockedBy === id);
+  if (res) revealAutomation(s, res.id); // the pact opens its resource and that resource's automation (§2c.1)
   awardMilestones(s, 'pact', [id]); // first pact: earned immediately
   s.run.pactOffer = null;
   s.run.lastPopupTick = s.run.tick;

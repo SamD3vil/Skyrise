@@ -362,6 +362,9 @@ export function createApp(root, ref, hooks) {
     el('vntext').textContent = text;
   }
 
+  /** What taking this god opens: its favored resource with its icon. Bone is already here, so it says so. @param {import('../data/gods.js').GodDef} g */
+  const broughtHtml = (g) => (RESOURCES.find((r) => r.id === g.favoredResource)?.unlockedBy === null ? `${favoredHtml(g)}` : `${favoredHtml(g)}`);
+
   function renderPactOffer() {
     const run = ref.state.run;
     const offer = run.pactOffer;
@@ -374,7 +377,7 @@ export function createApp(root, ref, hooks) {
         const c = document.createElement('div');
         c.className = 'card god-card';
         c.append(portrait(g, 'big'));
-        c.insertAdjacentHTML('beforeend', `<div class="name">${g.name}</div><div class="muted">God of ${g.domain}</div><div class="hint"><span class="muted">Complexity</span> ${complexityHtml(g)}</div><div class="hint">${g.qualifiers.join(', ')}</div><div class="hint"><span class="muted">Favored Resource</span> ${favoredHtml(g)}</div><div class="bonus"><span class="muted">Pact bonus</span><br>${g.depths[0].text}</div>`);
+        c.insertAdjacentHTML('beforeend', `<div class="name">${g.name}</div><div class="muted">God of ${g.domain}</div><div class="hint"><span class="muted">Complexity</span> ${complexityHtml(g)}</div><div class="hint">${g.qualifiers.join(', ')}</div><div class="hint"><span class="muted">Favored Resource</span> ${broughtHtml(g)}</div><div class="bonus"><span class="muted">Pact bonus</span><br>${g.depths[0].text}</div>`);
         c.onclick = () => { if (inputReady()) { c.style.setProperty('--rarity', g.accent); flourish('pact', c, () => game.pickPact(ref.state, id)); } };
         return c;
       }));
@@ -419,8 +422,8 @@ export function createApp(root, ref, hooks) {
     const paused = game.isPaused(s);
     actions.bone.disabled = paused;
     actions.shimmers.disabled = paused || run.resources.bone < 1;
-    // Ember and Whispers only exist from run 2 on
-    for (const id of ['ember', 'whispers']) blockAmounts[id].closest('.action')?.toggleAttribute('hidden', !game.resourceAvailable(s, id));
+    // Shimmers, Ember and Whispers stay hidden until their god's pact is taken (Bone is always here)
+    for (const id of ['shimmers', 'ember', 'whispers']) blockAmounts[id].closest('.action')?.toggleAttribute('hidden', !game.resourceAvailable(s, id));
     const lit = game.stokeActive(s);
     const cool = game.stokeCooldownLeft(s);
     actions.ember.disabled = paused || cool > 0;

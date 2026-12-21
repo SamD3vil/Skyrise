@@ -1,26 +1,77 @@
 import { describe, it, expect } from 'vitest';
 import { createInitialState } from '../src/core/state.js';
-import { tick, stat, stoke, stokeActive, emberPerSecond, catchWhisper, buyFollower, resourceAvailable, ratesPerSecond, LISTENER_CAP, WHISPER_MIN_SECONDS, WHISPER_MAX_SECONDS } from '../src/core/game.js';
+import { tick, stat, stoke, stokeActive, emberPerSecond, catchWhisper, buyFollower, resourceAvailable, ratesPerSecond, gamble, pickPact, LISTENER_CAP, WHISPER_MIN_SECONDS, WHISPER_MAX_SECONDS } from '../src/core/game.js';
 import { migrate, SAVE_VERSION } from '../src/core/save.js';
 import { revealEntries } from '../src/core/congregation.js';
+import { RESOURCES } from '../src/data/resources.js';
+import { GODS } from '../src/data/gods.js';
 
-/** Run 2: all four resources, past every intro, no pact (so no pick pop-ups interrupt the ticks). */
+/** Run 2: past every intro, with the three resource gods pacted so all four resources are open (no pick pop-ups interrupt the ticks). */
 function run2(seed = 7) {
   const s = createInitialState(seed);
   s.run.number = 2;
   s.run.introDone = true;
   s.run.pactOffersMade = 2;
   s.run.pendingPicks = 0;
+  s.run.pacts = ['sekmeth', 'garrak', 'aoqaa'];
+  s.run.depths = { sekmeth: 1, garrak: 1, aoqaa: 1 };
   return s;
 }
 const ticks = (s, n) => { for (let i = 0; i < n; i++) tick(s); };
 const noPopups = (s) => { s.run.xp = -1e9; return s; }; // keep level-ups from pausing the test
 
 describe('availability', () => {
-  it('run 1 has Bone and Shimmers only; run 2 has all four', () => {
+  it('Bone is always open; each other resource opens only with its god\'s pact', () => {
+    const s = createInitialState(1);
+    expect(['bone', 'ember', 'whispers', 'shimmers'].filter((r) => resourceAvailable(s, r))).toEqual(['bone']);
+    s.run.pacts = ['garrak'];
+    expect(['bone', 'ember', 'whispers', 'shimmers'].filter((r) => resourceAvailable(s, r))).toEqual(['bone', 'ember']);
+    s.run.pacts = ['sekmeth', 'aoqaa'];
+    expect(['bone', 'ember', 'whispers', 'shimmers'].filter((r) => resourceAvailable(s, r))).toEqual(['bone', 'whispers', 'shimmers']);
+  });
+  it('run 1 has Bone and Shimmers once Sekmeth is given', () => {
     const one = createInitialState(1);
+    one.run.pacts = ['sekmeth'];
     expect(['bone', 'ember', 'whispers', 'shimmers'].filter((r) => resourceAvailable(one, r))).toEqual(['bone', 'shimmers']);
-    expect(['bone', 'ember', 'whispers', 'shimmers'].every((r) => resourceAvailable(run2(), r))).toBe(true);
+  });
+  it('The Pantheon opens gods, not resources: a run 2 with no pact has Bone only', () => {
+    const s = createInitialState(1);
+    s.run.number = 2;
+    s.meta.soulNodes = ['pantheon', 'capacity_1'];
+    expect(['bone', 'ember', 'whispers', 'shimmers'].filter((r) => resourceAvailable(s, r))).toEqual(['bone']);
+  });
+  it('a pact shows its automation at once, without waiting for half the cost', () => {
+    const s = createInitialState(1);
+    s.run.number = 2; s.run.introDone = true; s.run.pactOffersMade = 2;
+    s.meta.soulNodes = ['pantheon', 'capacity_1'];
+    s.run.pactOffer = ['garrak', 'vyzemir'];
+    expect(s.run.revealed.brazier).toBeUndefined();
+    pickPact(s, 'garrak');
+    expect(s.run.revealed.brazier).toBe(true);
+    expect(s.run.revealed.autogambler).toBeUndefined(); // another resource's automation stays hidden
+    s.run.pactOffer = ['vyzemir'];
+    pickPact(s, 'vyzemir');
+    expect(s.run.revealed.digger).toBeUndefined(); // Bone's Digger is not tied to a pact
+  });
+  it('each resource opens with the god who favors it (Bone with none)', () => {
+    for (const r of RESOURCES) {
+      if (r.unlockedBy === null) expect(r.id).toBe('bone');
+      else expect(GODS.find((g) => g.id === r.unlockedBy)?.favoredResource).toBe(r.id);
+    }
+  });
+  it('a pact taken mid-run opens its resource at once; a locked resource cannot be gambled', () => {
+    const s = createInitialState(1);
+    s.run.number = 2; s.run.introDone = true; s.run.pactOffersMade = 2;
+    s.meta.soulNodes = ['pantheon', 'capacity_1'];
+    s.run.resources.bone = 10;
+    expect(gamble(s)).toBeNull(); // Shimmers locked: no gamble, no Bone spent
+    expect(s.run.resources.bone).toBe(10);
+    s.run.pactOffer = ['sekmeth', 'garrak'];
+    expect(pickPact(s, 'sekmeth')).toBe(true);
+    expect(resourceAvailable(s, 'shimmers')).toBe(true);
+    expect(resourceAvailable(s, 'ember')).toBe(false);
+    expect(gamble(s)).not.toBeNull();
+    expect(s.run.resources.bone).toBeLessThan(10);
   });
   it('run 1 produces no Ember and spawns no Whispers', () => {
     const s = createInitialState(1);
@@ -48,7 +99,7 @@ describe('Ember', () => {
     const xp = s.run.xp;
     expect(stoke(s)).toEqual({ flat: 5 });
     expect(s.run.resources.ember).toBe(5);
-    expect(s.run.xp).toBeCloseTo(xp + 10, 5); // 5 × 2 XP
+    expect(s.run.xp).toBeCloseTo(xp + 10 * stat(s, 'xpGain').value, 5); // 5 × 2 XP (× the test pacts' XP bonus)
     expect(stokeActive(s)).toBe(false);
     expect(stoke(s)).toBeNull(); // cooling
     ticks(s, 99);
@@ -110,7 +161,7 @@ describe('Whispers', () => {
     const xp = s.run.xp;
     expect(catchWhisper(s)).toBe(3);
     expect(s.run.resources.whispers).toBe(3);
-    expect(s.run.xp).toBeCloseTo(xp + 15, 5); // 3 × 5 XP
+    expect(s.run.xp).toBeCloseTo(xp + 15 * stat(s, 'xpGain').value, 5); // 3 × 5 XP (× the test pacts' XP bonus)
     expect(s.run.whisper.spawn).toBeNull();
     expect(catchWhisper(s)).toBe(0);
   });

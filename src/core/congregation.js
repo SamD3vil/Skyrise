@@ -74,6 +74,16 @@ export function buyRite(s, id) {
   return true;
 }
 
+/**
+ * A pact opens its resource's automation at once (§2c.1): the followers that cost that resource are shown
+ * now, whatever the half-cost rule says. Bone's Digger is not tied to a pact, so it is not touched here.
+ * @param {GameState} s @param {string} resource
+ */
+export function revealAutomation(s, resource) {
+  if (resource === 'bone') return;
+  for (const f of FOLLOWERS) if (f.resource === resource) s.run.revealed[f.id] = true;
+}
+
 /** Shop reveal rule (§2c.10): an entry appears once you have half its cost, and stays. @param {GameState} s */
 export function revealEntries(s) {
   const r = s.run;

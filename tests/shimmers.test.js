@@ -48,6 +48,7 @@ describe('Shimmers gamble', () => {
   it('gamble consumes exactly 1 Bone and needs one', () => {
     const s = createInitialState(7);
     expect(gamble(s)).toBeNull();
+    s.run.pacts = ['sekmeth']; // Shimmers open with Sekmeth's pact
     s.run.resources.bone = 3;
     gamble(s);
     expect(s.run.resources.bone).toBe(2);

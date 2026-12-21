@@ -7,9 +7,14 @@
 ## Stopgaps
 - **accepted** Run 2+ still uses the same 5-minute timer and all rarities (no timer-extension nodes exist yet). The hub, Souls tree, The Pantheon and +1 Pact Capacity are built.
 
-## Code behind the docs (design decided 2026-12-20, not built)
-- Resource unlocking: Shimmers, Ember and Whispers should appear only with their god's pact (even mid-run); code still opens all four after The Pantheon.
+## Code behind the docs
 - Rank 4 milestone (`meta-progression.md`): not in `src/data/devotion.js` yet.
+
+## Decided in code (new)
+- **new** Resource unlocks (`economy.md` §2c.1) are built: `resourceAvailable` is true for Bone, and for another resource only while its god is in `run.pacts` (`unlockedBy` in `src/data/resources.js`). No save fields change, so no version bump. The Pantheon opens gods only.
+- **new** Run 1 Shimmers appear with Sekmeth's pact, after the 10-click intro, not from the first click. Before that the Resources tab shows Bone only.
+- **new** A pact shows its resource's automation at once (Auto-gambler for Sekmeth, Brazier for Garrak, Listener for Aoqaa), as `economy.md` §2c.1 says. It does not wait for the half-cost reveal (§2c.10), which still governs the other entries and rites. Effect: in run 1 the Auto-gambler shows right after Sekmeth's pact, so run 1's shop is no longer hidden until half cost. ❓ Design may want run 1 quieter (§2c.10 gives that as its reason).
+- **new** Vyzemir's pact opens no resource, because his favored resource is Bone, which is always here. The offer card says so ("already here").
 
 ## Open questions (for the design session)
 
