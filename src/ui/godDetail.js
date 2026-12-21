@@ -48,12 +48,13 @@ export function godGeneralHtml(g, s) {
     ? taken.map(([uid, n]) => { const u = /** @type {NonNullable<typeof UPGRADES[number]>} */ (UPGRADES.find((x) => x.id === uid)); return `<li style="color:${RARITIES[rarityIndex(u.rarity)].color}">${u.name}${n.map((c, i) => (c ? ` ${'●'.repeat(i + 1)}${'○'.repeat(2 - i)}${c > 1 ? ' ×' + c : ''}` : '')).join(',')}</li>`; }).join('')
     : '<li class="muted">None yet</li>';
   return `<div class="general"><div class="general-info">
-      <div class="muted">${g.domain} · ${g.species}</div>
+      <div class="muted">${g.species}</div>
       <div class="flavor">${g.flavor}</div>
       <div class="facts">
-        <div><span class="muted">Complexity</span> ${complexityHtml(g)}</div>
-        <div><span class="muted">Playstyle</span> ${playstyleHtml(g)}</div>
+        <div><span class="muted">Domain</span> God of ${g.domain}</div>
         <div><span class="muted">Favored resource</span> ${favoredHtml(g)}</div>
+        <div><span class="muted">Playstyle</span> ${playstyleHtml(g)}</div>
+        <div><span class="muted">Complexity</span> ${complexityHtml(g)}</div>
         <div><span class="muted">This run</span> ${depth ? `Pact depth ${depth} of ${MAX_PACT_DEPTH}` : 'No pact'} · Devotion Rank ${game.devotionRank(s, g.id)} of ${MAX_DEVOTION_RANK}</div>
       </div></div>
     <div class="taken"><h3>Upgrades taken this run</h3><ul class="plain small">${list}</ul></div></div>`;
