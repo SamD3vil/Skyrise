@@ -102,7 +102,7 @@ describe('Ember', () => {
     expect(s.run.xp).toBeCloseTo(xp + 10 * stat(s, 'xpGain').value, 5); // 5 × 2 XP (× the test pacts' XP bonus)
     expect(stokeActive(s)).toBe(false);
     expect(stoke(s)).toBeNull(); // cooling
-    ticks(s, 99);
+    ticks(s, 49);
     expect(stoke(s)).toBeNull();
     ticks(s, 1);
     expect(stoke(s)).toEqual({ flat: 5 });
@@ -116,17 +116,22 @@ describe('Ember', () => {
     expect(stokeActive(s)).toBe(true);
     expect(emberPerSecond(s)).toBeCloseTo(0.75, 5);
   });
-  it('the burst triples the whole rate for 5 s, with a 10 s cooldown from the click', () => {
+  it('the burst triples the whole rate for 5 s, then a 5 s cooldown starts when the burst ends', () => {
     const s = noPopups(run2());
     s.run.followers.brazier = 2; // 0.5/s
     expect(stoke(s)).toEqual({ flat: 0 });
     expect(emberPerSecond(s)).toBeCloseTo(1.5, 5);
-    ticks(s, 50);
+    ticks(s, 30);
+    expect(stokeActive(s)).toBe(true);
+    expect(stoke(s)).toBeNull(); // still bursting, no re-stoke
+    ticks(s, 20);
     expect(stokeActive(s)).toBe(false);
     expect(emberPerSecond(s)).toBeCloseTo(0.5, 5);
-    expect(stoke(s)).toBeNull(); // 5 s in, still cooling
-    ticks(s, 50);
-    expect(stoke(s)).toEqual({ flat: 0 });
+    expect(stoke(s)).toBeNull(); // burst just ended, cooling for 5 s
+    ticks(s, 49);
+    expect(stoke(s)).toBeNull();
+    ticks(s, 1);
+    expect(stoke(s)).toEqual({ flat: 0 }); // 10 s after the click, 5 s after the burst
   });
   it('Stoke is ignored in run 1', () => {
     expect(stoke(createInitialState(1))).toBeNull();

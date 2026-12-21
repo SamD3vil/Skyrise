@@ -12,7 +12,7 @@ export const STATS = {
   brazierOutput: { name: 'Brazier output (Ember/s each)', base: 0.25 },
   stokeMult: { name: 'Stoke Ember multiplier', base: 3 },
   stokeSeconds: { name: 'Stoke duration (s)', base: 5 },
-  stokeCooldown: { name: 'Stoke cooldown (s)', base: 10 },
+  stokeCooldown: { name: 'Stoke cooldown (s)', base: 5 },
   whisperGain: { name: 'Whispers per catch', base: 3 },
   whisperLifetime: { name: 'Whisper lifetime (s)', base: 6 },
   listenerChance: { name: 'Auto-catch chance (each Listener)', base: 0.1, percent: true },

@@ -183,20 +183,23 @@ export function emberPerSecond(s) {
 export const stokeCooldownLeft = (s) => Math.max(0, (s.run.stoke.readyAt - s.run.tick) / TICK_RATE);
 
 /**
- * Light Stoke, then a cooldown. Normally a burst of extra Ember (×3 for a few seconds). With no Ember
- * income at all (rate <= 0) a burst would give nothing, so it gives a flat amount instead: the way
- * into the first Brazier.
+ * Light Stoke, then a cooldown. Normally a burst of extra Ember (×3 for a few seconds), and the cooldown
+ * starts when the burst ends, so it never overlaps. With no Ember income at all (rate <= 0) a burst
+ * would give nothing, so it gives a flat amount instead (the way into the first Brazier), and the
+ * cooldown starts at the click.
  * @param {GameState} s @returns {{ flat: number } | null} null if it could not be used; `flat` is 0 for a burst
  */
 export function stoke(s) {
   if (isPaused(s) || !resourceAvailable(s, 'ember') || s.run.tick < s.run.stoke.readyAt) return null;
-  s.run.stoke.readyAt = s.run.tick + Math.round(stat(s, 'stokeCooldown').value * TICK_RATE);
+  const cooldown = Math.round(stat(s, 'stokeCooldown').value * TICK_RATE);
   if (emberPerSecond(s) <= 0) {
     const flat = stat(s, 'stokeFlat').value;
+    s.run.stoke.readyAt = s.run.tick + cooldown;
     gain(s, 'ember', flat);
     return { flat };
   }
   s.run.stoke.until = s.run.tick + Math.round(stat(s, 'stokeSeconds').value * TICK_RATE);
+  s.run.stoke.readyAt = s.run.stoke.until + cooldown;
   return { flat: 0 };
 }
 
