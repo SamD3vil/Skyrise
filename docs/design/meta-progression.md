@@ -27,12 +27,14 @@
 - Be offered or take one of this god's **Godly** (or rarer) upgrades
 - Gather a lot of that god's favored resource in a single run
 - Complete 3 / 10 runs with this god
+- ✅ **Rank rule (2026-12-20):** every milestone carries the rank it unlocks. A god is at rank R when all milestones up to R are earned (rank 1 is the baseline). Built so far: First pact (1), Complete 3 runs (2), Depth 2 reached (3). "Complete a run" was dropped, so rank 2 needs 3 finished runs. Ranks 4 to 10 have no milestone yet, so **depth 3 (needs rank 4) cannot be bought until more milestones are designed.** ❓
+- 🟡 **Rank 4 milestone (2026-12-20, to unblock depth 3):** "Gather 300 of this god's favored resource in a single run". 300 is a placeholder (depth 2 costs 100 and depth 3 costs 400, so 300 means gathering without spending much); tune it against `npm run sim` and playtests. Ranks 5 to 10 can wait.
 - ✅ Devotions work as a **Devotion Rank** that unlocks things automatically (see §3), not as a currency you spend. 🟡 10 ranks per god needs about 9 milestones per god, so the list above must grow from its current 4–6.
 
 #### First meta upgrade: The Pantheon (✅)
 - ✅ Opens up **the three remaining gods at once** (Vyzemir, Garrak Ogul, Aoqaa) for the next run. ✅ It **no longer extends the doom timer**: run 2 stays 5 minutes (decided 2026-12-19).
 - 🟡 Cost: **1 Soul**, exactly what the tutorial run earns.
-- ✅ **Run 1 has Sekmeth only** (the tutorial guide), so Pact Capacity first matters from run 3 (see Pact Capacity upgrades). Resources unlock with their god, so run 1 is **Bone and Shimmers** only.
+- ✅ **Run 1 has Sekmeth only** (the tutorial guide), so Pact Capacity first matters from run 3 (see Pact Capacity upgrades). Bone is always available and other resources come with their god's pact (§2c), so run 1 is **Bone and Shimmers** only.
 - ✅ These four are the **introductory gods**. 🔮 When more gods are added later, they **roll out progressively through further Soul upgrades**, so the second run isn't overwhelming. Later gods get their own separate upgrades.
 
 Meta-upgrades should include things that **delay the apocalypse**: extra timer, a slower doom clock, or earlier access to the boss.
@@ -49,4 +51,4 @@ Meta-upgrades should include things that **delay the apocalypse**: extra timer, 
 - ✅ **The hub shows:** the Souls balance, the Souls tree, the god list, and the "Begin next run" button. It is also meant to be the place to **talk to the gods** (Devotion Rank unlocks dialogue, §3). 🔮 Hub conversations come after v1 (§7 agrees: none in v1). The hub is designed so they can be added.
 - ✅ **Tree layout:** nodes joined by lines. A node whose prerequisite is not bought is **grayed out**. Bought, available and locked nodes need distinct looks (🟡, judge once built).
 - ✅ **Costs:** The Pantheon 1 Soul, "+1 Pact Capacity" 1 Soul.
-- ✅ **Persistence:** Souls and bought nodes are saved (save version bump and migration).
+- ✅ **Persistence:** Souls and bought nodes are saved (save version bump and migration). The hub itself is UI state: reloading mid-hub shows the run-end summary again. Saves from before the tree existed get The Pantheon and "+1 Pact Capacity" for free, so no one loses what they had.
