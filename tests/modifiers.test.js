@@ -33,7 +33,7 @@ describe('modifier pipeline', () => {
   it('stacks upgrades from game state', () => {
     const s = createInitialState(1);
     expect(stat(s, 'boneClick').value).toBe(1);
-    s.run.upgrades = { nimble_fingers: 2, sleight_of_hand: 1 };
+    s.run.upgrades = { nimble_fingers: [2], sleight_of_hand: [1] };
     expect(stat(s, 'boneClick').value).toBe(1 * 1.5 + 2);
   });
 });

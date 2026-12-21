@@ -2,7 +2,7 @@
 // Save system: localStorage JSON envelope { version, savedAt, state } + migrations.
 
 export const SAVE_KEY = 'skyrise.save';
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 const EXPORT_PREFIX = 'SKYRISE1:';
 
 /**
@@ -32,6 +32,14 @@ export const MIGRATIONS = {
   // became "deepen_depth2".
   // v9 → v10: the Souls tree (meta.soulNodes). Saves that already finished a run had all four gods and
   // two pact slots from run 2 on, so they keep that by owning The Pantheon and +1 Pact Capacity.
+  // v10 → v11: Grades. A pick stores its Grade: run.upgrades went from id → count to id → [Grade 1, 2, 3 counts]
+  // (old picks are Grade 1), and an open offer gets its card Grades (all 1).
+  10: (e) => {
+    const { upgrades = {}, offer = null } = e.state.run;
+    const next = Object.fromEntries(Object.entries(upgrades).map(([id, n]) => [id, [n]]));
+    const offerGrades = offer ? Object.fromEntries(offer.map((/** @type {string} */ id) => [id, 1])) : null;
+    return { ...e, state: { ...e.state, run: { ...e.state.run, upgrades: next, offerGrades } } };
+  },
   9: (e) => {
     const meta = e.state.meta ?? {};
     return { ...e, state: { ...e.state, meta: { ...meta, soulNodes: (meta.runsCompleted ?? 0) >= 1 ? ['pantheon', 'capacity_1'] : [] } } };

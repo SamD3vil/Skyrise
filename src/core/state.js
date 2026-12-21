@@ -5,8 +5,8 @@ import { RESOURCES } from '../data/resources.js';
 /**
  * @typedef {{
  *   number: number, tick: number, resources: Record<string, number>,
- *   xp: number, level: number, pendingPicks: number, offer: string[] | null,
- *   upgrades: Record<string, number>, pacts: string[], ended: boolean, soulsEarned: number,
+ *   xp: number, level: number, pendingPicks: number, offer: string[] | null, offerGrades: Record<string, number> | null,
+ *   upgrades: Record<string, number[]>, pacts: string[], ended: boolean, soulsEarned: number,
  *   pactOffer: string[] | null, pactOffersMade: number, dialogue: { id: string, line: number } | null,
  *   clicks: number, introDone: boolean, depths: Record<string, number>, manage: string | null,
  *   newMilestones: { god: string, id: string }[],
@@ -28,7 +28,8 @@ export function createRun(runNumber) {
     level: 1,
     pendingPicks: 0,
     offer: null, // upgrade ids while a pick is pending (pauses game time)
-    upgrades: {},
+    offerGrades: null, // upgrade id → Grade (1 to 3) of each offered card, rolled when the offer opens
+    upgrades: {}, // upgrade id → copies taken per Grade: [Grade 1, Grade 2, Grade 3]
     pacts: [], // chosen through pact offers (total depth is capped by Pact Capacity)
     pactOffer: null, // god ids while a pact choice is pending (pauses game time)
     pactOffersMade: 0, // god offers made so far: offer n is due at level 5 * n (offer 0 at the start; none after the first in run 1)

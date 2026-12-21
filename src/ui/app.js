@@ -384,10 +384,10 @@ export function createApp(root, ref, hooks) {
   function renderUpgradeOffer() {
     const offer = ref.state.run.offer;
     el('offer').classList.toggle('open', !!offer);
-    rebuild('offer', offer ? offer.join(',') : '', () => {
+    rebuild('offer', offer ? offer.map((id) => id + (ref.state.run.offerGrades?.[id] ?? 1)).join(',') : '', () => {
       el('cards').replaceChildren(...(offer ?? []).map((id) => {
         const up = /** @type {NonNullable<typeof UPGRADES[number]>} */ (UPGRADES.find((u) => u.id === id));
-        const c = upgradeCard(up);
+        const c = upgradeCard(up, { grade: ref.state.run.offerGrades?.[id] ?? 1 });
         c.style.setProperty('--power', String(rarityIndex(up.rarity))); // 0 to 4: bigger burst for rarer cards
         c.onclick = () => { if (inputReady()) flourish('offer', c, () => game.pickUpgrade(ref.state, id)); };
         return c;

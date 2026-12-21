@@ -35,7 +35,7 @@ export function favoredHtml(g) {
   return `${iconHtml(g.favoredResource, resName(g.favoredResource))} ${resName(g.favoredResource)}`;
 }
 
-/** Upgrades taken this run for one god, as [upgrade id, count] pairs. @param {import('../core/state.js').GameState} s @param {string} godId */
+/** Upgrades taken this run for one god, as [upgrade id, copies per Grade] pairs. @param {import('../core/state.js').GameState} s @param {string} godId */
 export function takenUpgrades(s, godId) {
   return Object.entries(s.run.upgrades).filter(([uid]) => UPGRADES.find((u) => u.id === uid)?.god === godId);
 }
@@ -45,7 +45,7 @@ export function godGeneralHtml(g, s) {
   const depth = game.pactDepth(s, g.id);
   const taken = takenUpgrades(s, g.id);
   const list = taken.length
-    ? taken.map(([uid, n]) => { const u = /** @type {NonNullable<typeof UPGRADES[number]>} */ (UPGRADES.find((x) => x.id === uid)); return `<li style="color:${RARITIES[rarityIndex(u.rarity)].color}">${u.name}${n > 1 ? ' ×' + n : ''}</li>`; }).join('')
+    ? taken.map(([uid, n]) => { const u = /** @type {NonNullable<typeof UPGRADES[number]>} */ (UPGRADES.find((x) => x.id === uid)); return `<li style="color:${RARITIES[rarityIndex(u.rarity)].color}">${u.name}${n.map((c, i) => (c ? ` ${'●'.repeat(i + 1)}${'○'.repeat(2 - i)}${c > 1 ? ' ×' + c : ''}` : '')).join(',')}</li>`; }).join('')
     : '<li class="muted">None yet</li>';
   return `<div class="general"><div class="general-info">
       <div class="muted">${g.domain} · ${g.species}</div>

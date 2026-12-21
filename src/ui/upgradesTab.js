@@ -13,6 +13,8 @@ export function createUpgradesTab(root, ref) {
     <section class="panel"><h2>Your upgrades this run</h2><div class="upg-grid" data-el="mine"></div></section><div data-el="groups"></div>`;
   const q = (/** @type {string} */ n) => /** @type {HTMLElement} */ (root.querySelector(`[data-el="${n}"]`));
   let shownKey = '';
+  /** Grade each codex card was last viewed at (a viewer, not a record), kept across re-renders. @type {Map<string, number>} */
+  const viewed = new Map();
 
   /** @param {number} limit */
   const limitText = (limit) => (limit === Infinity ? 'Repeatable' : limit === 1 ? 'Unique' : `Up to ${limit}`);
@@ -25,12 +27,12 @@ export function createUpgradesTab(root, ref) {
     const key = [s.meta.seenUpgrades.length, JSON.stringify(owned), GODS.map((g) => (game.isGodUnlocked(s, g.id) ? 1 : 0)).join('')].join('|');
     if (key === shownKey) return;
     shownKey = key;
-    // Your current upgrades, highest rarity first.
-    const mine = Object.entries(owned)
-      .map(([id, n]) => ({ u: /** @type {NonNullable<typeof UPGRADES[number]>} */ (UPGRADES.find((x) => x.id === id)), n }))
-      .filter((o) => o.u && o.n > 0)
-      .sort((a, b) => rarityIndex(b.u.rarity) - rarityIndex(a.u.rarity) || a.u.name.localeCompare(b.u.name));
-    q('mine').replaceChildren(...(mine.length ? mine.map(({ u, n }) => upgradeCard(u, { stack: `Owned ×${n}` })) : [Object.assign(document.createElement('div'), { className: 'muted', textContent: 'None yet.' })]));
+    // Your current upgrades: one entry per card and Grade ("Cinder ●○○ ×2"), highest rarity first.
+    const mine = Object.entries(owned).flatMap(([id, byGrade]) => {
+      const u = UPGRADES.find((x) => x.id === id);
+      return u ? byGrade.map((n, i) => ({ u, n, grade: i + 1 })).filter((o) => o.n > 0) : [];
+    }).sort((a, b) => rarityIndex(b.u.rarity) - rarityIndex(a.u.rarity) || a.u.name.localeCompare(b.u.name) || a.grade - b.grade);
+    q('mine').replaceChildren(...(mine.length ? mine.map(({ u, n, grade }) => upgradeCard(u, { stack: `Owned ×${n}`, grade })) : [Object.assign(document.createElement('div'), { className: 'muted', textContent: 'None yet.' })]));
     q('count').textContent = `Discovered ${real.filter((u) => seen.has(u.id)).length} / ${real.length}`;
     q('groups').replaceChildren(...GODS.map((g) => {
       const list = real.filter((u) => u.god === g.id).sort((a, b) => rarityIndex(a.rarity) - rarityIndex(b.rarity) || a.name.localeCompare(b.name));
@@ -41,7 +43,9 @@ export function createUpgradesTab(root, ref) {
       const grid = /** @type {HTMLElement} */ (sec.querySelector('.upg-grid'));
       for (const u of list) {
         if (seen.has(u.id)) {
-          grid.append(upgradeCard(u, { stack: limitText(stackLimit(u)) }));
+          // Opens at the highest Grade you hold this run, else the last one you looked at, else Grade 1.
+          const held = (owned[u.id] ?? []).reduce((best, n, i) => (n > 0 ? i + 1 : best), 0);
+          grid.append(upgradeCard(u, { stack: limitText(stackLimit(u)), grade: held || viewed.get(u.id) || 1, onGrade: (g) => viewed.set(u.id, g) }));
         } else {
           const hidden = document.createElement('div');
           hidden.className = 'upg-hidden';

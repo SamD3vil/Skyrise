@@ -12,6 +12,7 @@
 //  - Run 1: 5 minutes, Sekmeth's pact (as in the tutorial). Run "10 min": run number 2, timer
 //    forced to 600 s (The Pantheon is not built), Sekmeth then Vyzemir pacts (first offered wins,
 //    otherwise the first card), all rarities allowed.
+//  - --deepen: deepen every pact for free at levels 5 and 10 (upper bound for Grades).
 //  - Several seeds (1..5); the first seed is printed in detail.
 import { createInitialState, createRun } from '../src/core/state.js';
 import * as game from '../src/core/game.js';
@@ -28,6 +29,9 @@ if (args.growth) XP_CURVE.growth = Number(args.growth);
 const CLICKS_PER_SECOND = 3;
 const GAMBLES_PER_SECOND = 1;
 const SEEDS = [1, 2, 3, 4, 5];
+// --deepen: best case for Grades (and the depth bonuses). Every pact jumps to depth 2 at level 5 and depth 3 at
+// level 10, ignoring cost, Devotion and Pact Capacity, so it is an upper bound on how much deepening can speed a run up.
+const DEEPEN = 'deepen' in args;
 
 /** @param {number} ticks */
 const stamp = (ticks) => {
@@ -77,6 +81,7 @@ function simulate({ seed, runNumber, seconds, pactPrefs }) {
         resolveScreens(s, pactPrefs);
       }
       if (s.run.congregation && (s.run.followers.digger ?? 0) < DIGGERS) buyFollower(s, 'digger', 1);
+      if (DEEPEN) for (const id of s.run.pacts) s.run.depths[id] = Math.max(s.run.depths[id] ?? 1, s.run.level >= 10 ? 3 : s.run.level >= 5 ? 2 : 1);
       game.tick(s);
       resolveScreens(s, pactPrefs);
       while (s.run.level > level) { level++; levels.push({ level, tick: s.run.tick }); }
@@ -92,7 +97,7 @@ const SCENARIOS = [
   { name: '10-minute run (Sekmeth + Vyzemir)', runNumber: 2, seconds: 600, pactPrefs: ['sekmeth', 'vyzemir'], target: '10-14 level-ups, gaps growing to ~60-90 s late' },
 ];
 
-console.log(`Player model: ${CLICKS_PER_SECOND} Bone clicks/s, ${GAMBLES_PER_SECOND} gamble/s when Bone allows, ${DIGGERS} Digger(s), first upgrade card, instant dialogue.`);
+console.log(`Player model: ${CLICKS_PER_SECOND} Bone clicks/s, ${GAMBLES_PER_SECOND} gamble/s when Bone allows, ${DIGGERS} Digger(s), first upgrade card, instant dialogue${DEEPEN ? ", pacts deepened for free at L5 / L10" : ""}.`);
 console.log(`XP curve: xpToNext(L) = round(${XP_CURVE.base} × ${XP_CURVE.growth}^(L-1)); cumulative XP to reach level 5: ${[1, 2, 3, 4].reduce((a, l) => a + xpToNext(l), 0)}, level 10: ${[1, 2, 3, 4, 5, 6, 7, 8, 9].reduce((a, l) => a + xpToNext(l), 0)}\n`);
 
 for (const sc of SCENARIOS) {

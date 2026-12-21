@@ -100,7 +100,7 @@ textarea { width: 100%; min-height: 120px; background: var(--bg); color: var(--t
 .vn-stage { flex: 1; min-height: 0; padding-top: 16px; display: grid; align-items: end; justify-items: center; padding-bottom: 16px; }
 .vn-box { width: min(900px, 100%); background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 18px 22px; min-height: 140px; display: grid; gap: 8px; align-content: start; }
 .vn-name { font-size: 1.1rem; letter-spacing: 0.1em; text-transform: uppercase; }
-.vn-text { font-size: 1.15rem; line-height: 1.5; }
+.vn-text { font-size: 1.15rem; line-height: 1.5; min-height: 4.5em; } /* reserves 3 lines so longer lines don't push the portrait up */
 .vn-next { justify-self: end; color: var(--muted); font-size: 0.8rem; }
 
 /* input guard: screens ignore input briefly after opening; dim until a pick will register */
@@ -471,3 +471,13 @@ button:active:not(:disabled) { transform: scale(0.95); }
   background-color: #04030a;
 }
 .hub-overlay .dialog-box { background: rgba(14, 12, 24, 0.92); border-color: #2a2745; }
+
+/* Grade pips on upgrade cards: circles like Pact Depth, so the Grade reads by shape, not color (§4 Grades) */
+.card .name { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.grade-pips { display: inline-flex; gap: 4px; flex: none; }
+.grade-pips i, .grade-pips button { width: 10px; height: 10px; padding: 0; border-radius: 50%; border: 1px solid var(--muted); background: transparent; display: block; }
+.grade-pips .on { background: var(--god, var(--accent)); border-color: var(--god, var(--accent)); }
+.grade-pips button { cursor: pointer; position: relative; }
+.grade-pips button::after { content: ''; position: absolute; inset: -6px; } /* a bigger click target than the circle */
+.grade-pips button:hover { border-color: var(--text); transform: scale(1.25); }
+.grade-pips button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }

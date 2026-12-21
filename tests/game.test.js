@@ -205,25 +205,25 @@ describe('offers: repeatable Mortal tier, unique higher tiers', () => {
   });
   it('Mortal stays in the pool no matter how many you own', () => {
     const s = withPact();
-    for (const u of UPGRADES.filter((x) => x.rarity === 'mortal')) s.run.upgrades[u.id] = 50;
+    for (const u of UPGRADES.filter((x) => x.rarity === 'mortal')) s.run.upgrades[u.id] = [50];
     const seen = new Set(offers(s, 100).flat());
     expect(seen.has('nimble_fingers')).toBe(true);
     expect(seen.has('rigged_table')).toBe(true);
   });
   it('higher tiers leave the pool once taken (or at their own max)', () => {
     const s = withPact();
-    s.run.upgrades.sleight_of_hand = 1; // unique
-    s.run.upgrades.snake_eyes = 1; // max 2: still offered
+    s.run.upgrades.sleight_of_hand = [1]; // unique
+    s.run.upgrades.snake_eyes = [1]; // max 2: still offered
     const seen = new Set(offers(s, 400).flat());
     expect(seen.has('sleight_of_hand')).toBe(false);
     expect(seen.has('snake_eyes')).toBe(true);
-    s.run.upgrades.snake_eyes = 2;
+    s.run.upgrades.snake_eyes = [2];
     expect(new Set(offers(s, 400).flat()).has('snake_eyes')).toBe(false);
   });
   it('a rarity with nothing eligible falls back down to Mortal', () => {
     const s = withPact();
     s.run.number = 2; // all rarities allowed
-    for (const u of UPGRADES.filter((x) => x.rarity !== 'mortal')) s.run.upgrades[u.id] = stackLimit(u);
+    for (const u of UPGRADES.filter((x) => x.rarity !== 'mortal')) s.run.upgrades[u.id] = [stackLimit(u)];
     for (const offer of offers(s, 200)) {
       expect(offer).toHaveLength(3);
       expect(offer.every((id) => byId(id).rarity === 'mortal')).toBe(true);
@@ -282,7 +282,7 @@ describe('offers: repeatable Mortal tier, unique higher tiers', () => {
       s.run.pendingPicks = 1;
       pickUpgrade(s, 'rigged_table');
     }
-    expect(s.run.upgrades.rigged_table).toBe(6);
+    expect(s.run.upgrades.rigged_table).toEqual([6]);
     expect(stat(s, 'autoGambleRate').value).toBeCloseTo(rate0 * Math.pow(1.05, 6));
   });
 });

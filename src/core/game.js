@@ -4,6 +4,7 @@ import { TICK_RATE } from './constants.js';
 import { computeStat } from './modifiers.js';
 import { applyXp } from './xp.js';
 import { rollOffer, rollGodOffer } from './offers.js';
+import { gradeMods, rollGrade, ownedCounts, addPick } from './grades.js';
 import { shimmerOdds, rollShimmer } from './shimmers.js';
 import { nextFloat } from './rng.js';
 import { createRun } from './state.js';
@@ -58,10 +59,13 @@ export function activeModifiers(s) {
     const rite = s.run.rites[id] ? riteDef(id) : undefined;
     for (const m of rite?.mods ?? []) out.push({ ...m, source: { type: 'rite', id, name: rite?.name ?? id } });
   }
-  for (const [id, count] of Object.entries(s.run.upgrades)) {
+  for (const [id, byGrade] of Object.entries(s.run.upgrades)) {
     const up = UPGRADES.find((u) => u.id === id);
     if (!up) continue;
-    for (let i = 0; i < count; i++) for (const m of up.mods) out.push({ ...m, source: { type: 'upgrade', id, name: up.name } });
+    byGrade.forEach((count, i) => {
+      const mods = gradeMods(up.mods, i + 1); // each pick keeps the Grade it was rolled at
+      for (let n = 0; n < count; n++) for (const m of mods) out.push({ ...m, source: { type: 'upgrade', id, name: i ? `${up.name} (Grade ${i + 1})` : up.name } });
+    });
   }
   // Souls tree nodes act through pactCapacity() and availableGods(); none grants stat modifiers yet.
   return out;
@@ -343,6 +347,7 @@ function openOfferIfNeeded(s) {
   const run = s.run;
   if (run.offer || run.pendingPicks <= 0 || run.ended || run.pactOffersMade === 0) return; // wait for the first pact decision (declining all leaves Unaligned boons)
   run.offer = rollUpgradeOffer(s);
+  run.offerGrades = rollOfferGrades(s, run.offer);
   markSeen(s, run.offer);
 }
 
@@ -361,14 +366,27 @@ export function rollUpgradeOffer(s) {
   const run = s.run;
   const pool = UPGRADES.filter((u) => (run.pacts.length ? run.pacts.includes(u.god) : u.god === UNALIGNED.id));
   const rarities = RARITIES.filter((r) => run.number > 1 || TUTORIAL_RARITIES.includes(r.id));
-  return rollOffer(s.rng, pool, run.upgrades, rarities, 3);
+  return rollOffer(s.rng, pool, ownedCounts(run.upgrades), rarities, 3);
+}
+
+/**
+ * Roll the Grade of each offered card (after the rarity and the card, §4 Grades). A god card's Grade is
+ * capped by that god's Pact Depth; Unaligned boons have no god, so they are always Grade 1.
+ * @param {GameState} s @param {string[]} ids @returns {Record<string, number>} upgrade id → Grade
+ */
+export function rollOfferGrades(s, ids) {
+  return Object.fromEntries(ids.map((id) => {
+    const god = UPGRADES.find((u) => u.id === id)?.god ?? '';
+    return [id, s.run.pacts.includes(god) ? rollGrade(s.rng, s.run.depths[god] ?? 1) : 1];
+  }));
 }
 
 /** @param {GameState} s @param {string} id @returns {boolean} */
 export function pickUpgrade(s, id) {
   if (!s.run.offer || !s.run.offer.includes(id)) return false;
-  s.run.upgrades[id] = (s.run.upgrades[id] ?? 0) + 1;
+  addPick(s.run.upgrades, id, s.run.offerGrades?.[id] ?? 1);
   s.run.offer = null;
+  s.run.offerGrades = null;
   s.run.pendingPicks--;
   s.run.lastPopupTick = s.run.tick;
   advanceFlow(s);
@@ -394,6 +412,7 @@ export function debugOffer(s, rarity) {
   const ids = picks.map((u) => u.id);
   if (!ids.length) return false;
   s.run.offer = ids;
+  s.run.offerGrades = rollOfferGrades(s, ids);
   markSeen(s, ids);
   s.run.pendingPicks++;
   return true;
