@@ -103,5 +103,5 @@ export const UPGRADES = [
   // ── Unaligned boons: only offered when the run has no pact at all. ──
   { id: 'scraps_of_favor', name: 'Scraps of Favor', god: 'unaligned', rarity: 'mortal', mods: [mult('xpGain', 1.05)] },
   { id: 'steady_hands', name: 'Steady Hands', god: 'unaligned', rarity: 'mortal', mods: [mult('boneClick', 1.05)] },
-  { id: 'fortunes_crumbs', name: 'Fortune’s Crumbs', god: 'unaligned', rarity: 'mortal', mods: [add('shimmerHit', 0.01)] },
+  { id: 'calloused_palms', name: 'Calloused Palms', god: 'unaligned', rarity: 'mortal', mods: [add('boneClick', 0.05)] },
 ];

@@ -13,12 +13,24 @@ import { UPGRADES } from '../data/upgrades.js';
 import { GODS } from '../data/gods.js';
 import { RESOURCES } from '../data/resources.js';
 import { DIALOGUES } from '../data/dialogue.js';
-import { awardMilestones, freePactCapacity } from './pacts.js';
+import { awardMilestones, freePactCapacity, depthSheetAt } from './pacts.js';
+import { runHook, activeAbilities } from './abilities.js';
 import { soulsAtTick, soulBonus, soulUnlockedGods } from './souls.js';
-import { revealEntries, revealAutomation, riteDef } from './congregation.js';
+import { revealEntries, revealAutomation, riteDef, buyFollower as buyFollowerAt } from './congregation.js';
+import './godAbilities.js'; // registers the pact abilities' behavior
+export { hoardBonus } from './godAbilities.js';
 
-export { buyFollower, buyRite, riteStatus } from './congregation.js';
-export { deepenPact, deepenStatus, devotionRank, pactDepth, pactCapacity, pactCapacityUsed, freePactCapacity, BASE_PACT_CAPACITY } from './pacts.js';
+export { buyRite, riteStatus } from './congregation.js';
+
+/** The cost multiplier of a follower: its `<id>Cost` stat if it has one (Digger: Haggle), else 1. @param {GameState} s @param {string} id */
+export function followerCostMult(s, id) {
+  const key = `${id}Cost`;
+  return key in STATS ? stat(s, /** @type {keyof typeof STATS} */ (key)).value : 1;
+}
+
+/** Buy followers at their current cost (see congregation.buyFollower). @param {GameState} s @param {string} id @param {number | 'max'} qty */
+export const buyFollower = (s, id, qty) => buyFollowerAt(s, id, qty, followerCostMult(s, id));
+export { depthSheet, depthSheetAt, depthLines, deepenPact, deepenStatus, devotionRank, pactDepth, pactCapacity, pactCapacityUsed, freePactCapacity, BASE_PACT_CAPACITY } from './pacts.js';
 export { buySoulNode, canBuySoulNode, soulNodeState } from './souls.js';
 import { RARITIES, TUTORIAL_RARITIES } from '../data/rarities.js';
 import { UNALIGNED } from '../data/gods.js';
@@ -50,10 +62,8 @@ export function activeModifiers(s) {
   const out = [];
   for (const id of s.run.pacts) {
     const god = GODS.find((g) => g.id === id);
-    // Depths are cumulative: depth N grants the bonuses of depths 1..N.
-    for (let depth = 1; depth <= (s.run.depths[id] ?? 1); depth++) {
-      for (const m of god?.depths[depth - 1]?.mods ?? []) out.push({ ...m, source: { type: 'pact', id, name: `${god?.name}, depth ${depth}` } });
-    }
+    // A stat line upgrades in place across depths (the depth sheet keeps the highest one); abilities act through hooks.
+    for (const l of depthSheetAt(god, s.run.depths[id] ?? 1).stats) out.push({ stat: l.stat, kind: l.kind, value: l.value, source: { type: 'pact', id, name: `${god?.name}, depth ${l.depth}` } });
   }
   for (const id of Object.keys(s.run.rites)) {
     const rite = s.run.rites[id] ? riteDef(id) : undefined;
@@ -67,6 +77,8 @@ export function activeModifiers(s) {
       for (let n = 0; n < count; n++) for (const m of mods) out.push({ ...m, source: { type: 'upgrade', id, name: i ? `${up.name} (Grade ${i + 1})` : up.name } });
     });
   }
+  // Pact abilities that scale a stat (Hoard, Haggle) add their modifiers through the onModifiers hook.
+  out.push(...runHook(s, 'onModifiers', { mods: /** @type {import('./modifiers.js').Modifier[]} */ ([]) }).mods);
   // Souls tree nodes act through pactCapacity() and availableGods(); none grants stat modifiers yet.
   return out;
 }
@@ -77,22 +89,27 @@ export function stat(s, stat) {
 }
 
 export const durationTicks = (/** @type {GameState} */ s) => Math.round(stat(s, 'timerSeconds').value * TICK_RATE);
-export const remainingSeconds = (/** @type {GameState} */ s) => Math.max(0, (durationTicks(s) - s.run.tick) / TICK_RATE);
+/** The game tick at which the run ends: the doom timer's length plus the ticks Hold the Hour froze it for. @param {GameState} s */
+export const endTick = (s) => durationTicks(s) + (s.run.abilityState.holdHour?.frozen ?? 0);
+export const remainingSeconds = (/** @type {GameState} */ s) => Math.max(0, (endTick(s) - s.run.tick) / TICK_RATE);
 
 /** Game time stops during dialogue and choice screens, and when the run is over. @param {GameState} s */
 export function isPaused(s) {
   const r = s.run;
-  return r.ended || r.offer !== null || r.pactOffer !== null || r.dialogue !== null;
+  return r.ended || r.offer !== null || r.pactOffer !== null || r.dialogue !== null || !!r.abilityState.glimpse?.open;
 }
 
 /** Advance game time by one tick. @param {GameState} s */
 export function tick(s) {
   if (isPaused(s)) return;
   s.run.tick++;
+  const hold = s.run.abilityState.holdHour;
+  if (hold && s.run.tick <= hold.until) hold.frozen++; // Hold the Hour: the timer's end moves back by this tick
   runAutomation(s);
-  revealEntries(s);
+  runHook(s, 'onTick', { gain: (/** @type {string} */ id, /** @type {number} */ n) => gain(s, id, n) });
+  revealEntries(s, (id) => followerCostMult(s, id));
   maybeDiggerIntro(s);
-  if (s.run.tick >= durationTicks(s)) endRun(s);
+  if (s.run.tick >= endTick(s)) endRun(s);
 }
 
 /** End the run (timer hit zero, or the player ended it early). Souls = game minutes ÷ 5, rounded down (§4). @param {GameState} s */
@@ -102,6 +119,7 @@ export function endRun(s) {
   s.run.offer = null;
   s.run.pactOffer = null;
   s.run.dialogue = null;
+  if (s.run.abilityState.glimpse) s.run.abilityState.glimpse.open = false;
   s.run.manage = null;
   s.run.pendingPicks = 0;
   s.run.soulsEarned = soulsAtTick(s.run.tick);
@@ -120,9 +138,12 @@ export function startNewRun(s) {
 export function gain(s, id, amount) {
   if (amount <= 0) return;
   s.run.resources[id] += amount;
+  s.run.gathered[id] = (s.run.gathered[id] ?? 0) + amount;
   const xpEach = RESOURCES.find((r) => r.id === id)?.xp ?? 0;
   const levels = applyXp(s.run, amount * xpEach * stat(s, 'xpGain').value);
   if (levels) s.run.pendingPicks += levels;
+  const favoring = GODS.find((g) => g.favoredResource === id);
+  if (favoring) awardMilestones(s, 'gather', [favoring.id]); // mid-run: the god's "gather" milestone is due as soon as it is reached
   advanceFlow(s);
 }
 
@@ -138,10 +159,16 @@ export function clickBone(s) {
 /** One Shimmers gamble: consumes 1 Bone (caller checks), rolls with the seeded RNG, gains Shimmers. @param {GameState} s */
 function rollGamble(s) {
   s.run.resources.bone -= 1;
-  const odds = shimmerOdds(stat(s, 'shimmerHit').value, stat(s, 'shimmerCrit').value);
+  const { odds } = runHook(s, 'onGambleRoll', { odds: shimmerOdds(stat(s, 'shimmerHit').value, stat(s, 'shimmerCrit').value) });
   const result = rollShimmer(s.rng, odds, stat(s, 'shimmerCritAmount').value);
   gain(s, 'shimmers', result.amount);
-  return result;
+  runHook(s, 'onGamble', { result });
+  // Sekmeth's refund: a miss may give its Bone back (no XP: the Bone was not gathered). The roll is
+  // skipped at 0% so games without the stat keep the same random sequence.
+  const refund = stat(s, 'shimmerRefund').value;
+  const refunded = result.kind === 'nothing' && refund > 0 && nextFloat(s.rng) < refund;
+  if (refunded) s.run.resources.bone += 1;
+  return { ...result, refunded };
 }
 
 /** Shimmers gamble by hand. @param {GameState} s @returns {{ kind: string, amount: number } | null} */
@@ -196,11 +223,55 @@ export function stoke(s) {
     const flat = stat(s, 'stokeFlat').value;
     s.run.stoke.readyAt = s.run.tick + cooldown;
     gain(s, 'ember', flat);
+    runHook(s, 'onStoke', { flat });
     return { flat };
   }
   s.run.stoke.until = s.run.tick + Math.round(stat(s, 'stokeSeconds').value * TICK_RATE);
   s.run.stoke.readyAt = s.run.stoke.until + cooldown;
+  runHook(s, 'onStoke', { flat: 0 });
   return { flat: 0 };
+}
+
+/** A god ability's params as they stand now, or null without it. @param {GameState} s @param {string} id */
+const abilityParams = (s, id) => activeAbilities(s).find((a) => a.ability.id === id)?.ability.params ?? null;
+
+/** Burn Bone (Garrak, depth 1): its params ({ bone, ember }) while the ability is active, else null. @param {GameState} s */
+export const burnBoneParams = (s) => (resourceAvailable(s, 'ember') ? abilityParams(s, 'burnBone') : null);
+
+/**
+ * Burn Bone: turn `bone` Bone into `ember` Ember at once. The Ember is gathered (it earns XP; the Bone spent does not lose any).
+ * @param {GameState} s @returns {number} Ember gained, or 0 if it could not be used
+ */
+export function burnBone(s) {
+  const p = burnBoneParams(s);
+  if (!p || isPaused(s) || s.run.resources.bone < p.bone) return 0;
+  s.run.resources.bone -= p.bone;
+  gain(s, 'ember', p.ember);
+  return p.ember;
+}
+
+/** Overstoke (Garrak, depth 2): the Ember cost while the ability is active (the button is always shown), else null. @param {GameState} s */
+export function overstokeCost(s) {
+  const p = abilityParams(s, 'overstoke');
+  return p && resourceAvailable(s, 'ember') ? p.cost : null;
+}
+
+/** Can Overstoke be used now? Stoke must not be ready (use the plain Stoke then), there must be Ember income to burn, and the Ember must be there. A burst still running may be restarted, so Overstoke can keep you stoked. @param {GameState} s */
+export function canOverstoke(s) {
+  const cost = overstokeCost(s);
+  return cost !== null && !isPaused(s) && s.run.tick < s.run.stoke.readyAt && emberPerSecond(s) > 0 && s.run.resources.ember >= cost;
+}
+
+/**
+ * Overstoke: Stoke again before it is ready (during the burst or the cooldown) by paying Ember. Starts a fresh burst and restarts the cooldown.
+ * @param {GameState} s @returns {boolean} false if it could not be used
+ */
+export function overstoke(s) {
+  const cost = overstokeCost(s);
+  if (cost === null || !canOverstoke(s)) return false;
+  s.run.resources.ember -= cost;
+  s.run.stoke.readyAt = s.run.tick; // ready now, so the normal Stoke path starts the burst and the new cooldown
+  return stoke(s) !== null;
 }
 
 /** Chance that a Listener-heard Whisper is caught for you. @param {GameState} s */
@@ -357,9 +428,149 @@ export function declinePact(s) {
 function openOfferIfNeeded(s) {
   const run = s.run;
   if (run.offer || run.pendingPicks <= 0 || run.ended || run.pactOffersMade === 0) return; // wait for the first pact decision (declining all leaves Unaligned boons)
-  run.offer = rollUpgradeOffer(s);
-  run.offerGrades = rollOfferGrades(s, run.offer);
-  markSeen(s, run.offer);
+  const locked = run.abilityState.glimpse?.locked;
+  if (locked) { // Aoqaa's Glimpse already rolled this level-up's offer: it opens as locked (minus any card taken)
+    run.abilityState.glimpse.locked = null;
+    run.offer = locked.offer;
+    run.offerGrades = locked.grades;
+  } else rollOfferNow(s);
+  (run.abilityState.reroll ??= {}).used = false; // each level-up has its own reroll
+}
+
+/** Roll the cards, rarity, then Grade of an offer (hooks applied) without opening it. @param {GameState} s @returns {{ offer: string[], grades: Record<string, number> }} */
+function rollOfferCards(s) {
+  const offer = runHook(s, 'onLevelUpOffer', { offer: rollUpgradeOffer(s) }).offer;
+  const grades = rollOfferGrades(s, offer);
+  markSeen(s, offer);
+  return { offer, grades };
+}
+
+/** Roll the cards, rarity, then Grade of the open offer (a fresh offer, or a reroll). @param {GameState} s */
+function rollOfferNow(s) {
+  const { offer, grades } = rollOfferCards(s);
+  s.run.offer = offer;
+  s.run.offerGrades = grades;
+}
+
+/** Cards per level-up offer: 3, or 4 with Aoqaa's Fourth Omen. @param {GameState} s */
+export const offerSize = (s) => abilityParams(s, 'fourthOmen')?.cards ?? 3;
+
+/**
+ * Glimpse the Future (Aoqaa, depth 1): state of the ability, or null without it. `cost` is what the next
+ * Glimpse takes (Whispers), `locked` the offer already rolled for the next level-up (or null).
+ * @param {GameState} s @returns {{ cost: number, count: number, locked: { offer: string[], grades: Record<string, number> } | null, open: boolean, canGlimpse: boolean } | null}
+ */
+export function glimpseStatus(s) {
+  const p = abilityParams(s, 'glimpse');
+  if (!p || !resourceAvailable(s, 'whispers')) return null;
+  const g = s.run.abilityState.glimpse ?? {};
+  const count = g.count ?? 0;
+  const cost = Math.ceil(p.cost * p.growth ** count - 1e-9); // 5, 8, 12, 17, ...
+  const locked = g.locked ?? null;
+  return { cost, count, locked, open: !!g.open, canGlimpse: !isPaused(s) && !locked && s.run.resources.whispers >= cost };
+}
+
+/**
+ * Glimpse: pay Whispers to roll the NEXT level-up's offer now and lock it (cards and Grades). Uses the
+ * seeded RNG, so the roll is saved. Taking a pact or deepening afterwards cannot reroll it.
+ * @param {GameState} s @returns {boolean} false if it is not allowed
+ */
+export function glimpse(s) {
+  const st = glimpseStatus(s);
+  if (!st || !st.canGlimpse) return false;
+  s.run.resources.whispers -= st.cost;
+  const g = (s.run.abilityState.glimpse ??= {});
+  g.count = st.count + 1;
+  g.locked = rollOfferCards(s);
+  g.open = true; // the choice screen pauses game time, like a level-up
+  return true;
+}
+
+/** Close the Glimpse screen and keep the offer locked for the next level-up. @param {GameState} s @returns {boolean} */
+export function closeGlimpse(s) {
+  const g = s.run.abilityState.glimpse;
+  if (!g?.open) return false;
+  g.open = false;
+  s.run.lastPopupTick = s.run.tick;
+  return true;
+}
+
+/**
+ * Take one card of the locked Glimpse offer now, as a bonus pick, from the open Glimpse screen (which then closes).
+ * The card leaves the offer (the next level-up shows one card fewer). Stack limits were checked at the roll. @param {GameState} s @param {string} id @returns {boolean}
+ */
+export function takeGlimpseCard(s, id) {
+  const locked = s.run.abilityState.glimpse?.locked;
+  if (!s.run.abilityState.glimpse?.open || !locked || !locked.offer.includes(id)) return false;
+  addPick(s.run.upgrades, id, locked.grades[id] ?? 1);
+  locked.offer = locked.offer.filter((x) => x !== id);
+  delete locked.grades[id];
+  s.run.abilityState.glimpse.open = false;
+  s.run.lastPopupTick = s.run.tick;
+  return true;
+}
+
+/**
+ * Hold the Hour (Aoqaa, depth 3): state of the ability, or null without it. Times are in seconds.
+ * @param {GameState} s @returns {{ cost: number, uses: number, max: number, frozenLeft: number, cooldownLeft: number, canUse: boolean } | null}
+ */
+export function holdHourStatus(s) {
+  const p = abilityParams(s, 'holdHour');
+  if (!p || !resourceAvailable(s, 'whispers')) return null;
+  const h = s.run.abilityState.holdHour ?? {};
+  const uses = h.uses ?? 0;
+  const frozenLeft = Math.max(0, ((h.until ?? 0) - s.run.tick) / TICK_RATE);
+  const cooldownLeft = Math.max(0, ((h.readyAt ?? 0) - s.run.tick) / TICK_RATE);
+  return { cost: p.cost, uses, max: p.max, frozenLeft, cooldownLeft, canUse: !isPaused(s) && uses < p.max && cooldownLeft === 0 && s.run.resources.whispers >= p.cost };
+}
+
+/**
+ * Hold the Hour: pay Whispers to freeze the doom timer for a while (game time still passes, so the run
+ * earns Souls for it). Limited by a cooldown and a per-run count.
+ * @param {GameState} s @returns {boolean} false if it is not allowed
+ */
+export function holdHour(s) {
+  const st = holdHourStatus(s);
+  const p = abilityParams(s, 'holdHour');
+  if (!st || !p || !st.canUse) return false;
+  s.run.resources.whispers -= st.cost;
+  const h = (s.run.abilityState.holdHour ??= {});
+  h.uses = st.uses + 1;
+  h.until = s.run.tick + Math.round(p.seconds * TICK_RATE);
+  h.readyAt = s.run.tick + Math.round(p.cooldown * TICK_RATE);
+  h.frozen ??= 0;
+  return true;
+}
+
+/**
+ * Sekmeth's Reroll state for the open offer: null without an open offer or the ability, else
+ * { failChance, used, name }. The UI shows the risk on the button. @param {GameState} s
+ */
+export function rerollStatus(s) {
+  const a = s.run.offer ? activeAbilities(s).find((x) => x.ability.id === 'reroll') : undefined;
+  if (!a) return null;
+  return { failChance: a.ability.params?.failChance ?? 0, used: !!s.run.abilityState.reroll?.used, name: a.ability.name };
+}
+
+/**
+ * Reroll the open level-up offer, once per level-up. With the ability's fail chance (seeded RNG) the
+ * reroll offers nothing and the pick is lost; otherwise rarity, card and Grade are all rolled again.
+ * @param {GameState} s @returns {'failed' | 'rerolled' | null} null if it is not allowed
+ */
+export function rerollOffer(s) {
+  const st = rerollStatus(s);
+  if (!st || st.used) return null;
+  s.run.abilityState.reroll.used = true;
+  if (nextFloat(s.rng) < st.failChance) {
+    s.run.offer = null;
+    s.run.offerGrades = null;
+    s.run.pendingPicks--;
+    s.run.lastPopupTick = s.run.tick;
+    advanceFlow(s);
+    return 'failed';
+  }
+  rollOfferNow(s);
+  return 'rerolled';
 }
 
 /** Remember upgrades you have been offered, for the Upgrades tab (permanent, across runs). @param {GameState} s @param {string[]} ids */
@@ -376,8 +587,9 @@ export function markSeen(s, ids) {
 export function rollUpgradeOffer(s) {
   const run = s.run;
   const pool = UPGRADES.filter((u) => (run.pacts.length ? run.pacts.includes(u.god) : u.god === UNALIGNED.id));
-  const rarities = RARITIES.filter((r) => run.number > 1 || TUTORIAL_RARITIES.includes(r.id));
-  return rollOffer(s.rng, pool, ownedCounts(run.upgrades), rarities, 3);
+  const boost = stat(s, 'rarityWeight').value; // Sekmeth depth 3: every tier above Mortal
+  const rarities = RARITIES.filter((r) => run.number > 1 || TUTORIAL_RARITIES.includes(r.id)).map((r) => (r.id === 'mortal' ? r : { ...r, weight: r.weight * boost }));
+  return rollOffer(s.rng, pool, ownedCounts(run.upgrades), rarities, offerSize(s));
 }
 
 /**

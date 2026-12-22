@@ -80,6 +80,7 @@ const WORDS = {
   shimmerCrit: { label: 'Shimmer crit chance' },
   shimmerCritAmount: { label: 'Shimmer crit amount' },
   diggerOutput: { label: 'Digger output' },
+  diggerCost: { label: 'Digger cost' },
   autoGambleRate: { label: 'Auto-gambles per second' },
   emberRate: { label: 'passive Ember per second' },
   stokeFlat: { label: 'flat Stoke Ember' },

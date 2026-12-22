@@ -1,6 +1,6 @@
 # Sekmeth: visual brief
 
-**Trickster snake, god of Luck.** Friendly tutorial guide. Complexity Low. Qualifiers: Gambler, Variance, Support.
+**Trickster snake, goddess of Luck.** Friendly tutorial guide. Complexity Low. Qualifiers: Gambler, Variance, Support.
 **Accent:** emerald `#4fbf86` (proposed).
 
 ## Role in the game
@@ -32,6 +32,6 @@ Charming, playful, conspiratorial. Warm light on a cold green body. Hint of dang
 Optional later: `surprised`, `laughing`.
 
 ## Prompt
-> Sekmeth, a friendly trickster snake god of luck, dark green-black scales, cream belly, fanned cobra-like hood patterned with faint dice and card suit marks, slit-pupil gold-green eyes, heavy lidded, charming smirk, small bone dice braided at the neck, tiny drifting emerald motes, emerald rim light from upper left, [EXPRESSION]. + shared style prefix
+> Sekmeth, a friendly trickster snake goddess of luck, dark green-black scales, cream belly, fanned cobra-like hood patterned with faint dice and card suit marks, slit-pupil gold-green eyes, heavy lidded, charming smirk, small bone dice braided at the neck, tiny drifting emerald motes, emerald rim light from upper left, [EXPRESSION]. + shared style prefix
 
 Negative: shared negative + `menacing, scary, realistic snake photo`.

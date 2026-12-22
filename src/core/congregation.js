@@ -10,24 +10,28 @@ export const followerDef = (id) => /** @type {import('../data/congregation.js').
 /** @param {string} id */
 export const riteDef = (id) => /** @type {import('../data/congregation.js').RiteDef} */ (RITES.find((r) => r.id === id));
 
-/** Cost of the next follower when `owned` are already bought. @param {import('../data/congregation.js').FollowerDef} def @param {number} owned */
-export function unitCost(def, owned) {
-  return Math.ceil(def.baseCost * Math.pow(def.growth, owned));
+/**
+ * Cost of the next follower when `owned` are already bought. `mult` is the follower's cost stat
+ * (game.followerCostMult, e.g. Haggle's ×0.8); the epsilon keeps float noise from adding 1.
+ * @param {import('../data/congregation.js').FollowerDef} def @param {number} owned @param {number} [mult]
+ */
+export function unitCost(def, owned, mult = 1) {
+  return Math.max(1, Math.ceil(def.baseCost * Math.pow(def.growth, owned) * mult - 1e-9));
 }
 
-/** Total cost of buying `n` more. @param {import('../data/congregation.js').FollowerDef} def @param {number} owned @param {number} n */
-export function bulkCost(def, owned, n) {
+/** Total cost of buying `n` more. @param {import('../data/congregation.js').FollowerDef} def @param {number} owned @param {number} n @param {number} [mult] */
+export function bulkCost(def, owned, n, mult = 1) {
   let total = 0;
-  for (let i = 0; i < n; i++) total += unitCost(def, owned + i);
+  for (let i = 0; i < n; i++) total += unitCost(def, owned + i, mult);
   return total;
 }
 
-/** How many more can be bought with `have` of the resource. @param {import('../data/congregation.js').FollowerDef} def @param {number} owned @param {number} have */
-export function maxAffordable(def, owned, have) {
+/** How many more can be bought with `have` of the resource. @param {import('../data/congregation.js').FollowerDef} def @param {number} owned @param {number} have @param {number} [mult] */
+export function maxAffordable(def, owned, have, mult = 1) {
   let n = 0;
   let spent = 0;
   for (;;) {
-    const c = unitCost(def, owned + n);
+    const c = unitCost(def, owned + n, mult);
     if (spent + c > have) return n;
     spent += c;
     n++;
@@ -39,17 +43,18 @@ export const followerCount = (s, id) => s.run.followers[id] ?? 0;
 
 /**
  * Buy followers. `qty` is a number (1, 10) or 'max'. Buying x10 with less than 10 affordable buys
- * nothing, so a click never does something unexpected. Returns how many were bought.
- * @param {GameState} s @param {string} id @param {number | 'max'} qty
+ * nothing, so a click never does something unexpected. Returns how many were bought. `mult` is the
+ * follower's cost stat (game.buyFollower passes it).
+ * @param {GameState} s @param {string} id @param {number | 'max'} qty @param {number} [mult]
  */
-export function buyFollower(s, id, qty) {
+export function buyFollower(s, id, qty, mult = 1) {
   const def = followerDef(id);
   if (!def) return 0;
   const owned = followerCount(s, id);
   const have = s.run.resources[def.resource];
-  const n = qty === 'max' ? maxAffordable(def, owned, have) : qty;
-  if (n < 1 || bulkCost(def, owned, n) > have) return 0;
-  s.run.resources[def.resource] -= bulkCost(def, owned, n);
+  const n = qty === 'max' ? maxAffordable(def, owned, have, mult) : qty;
+  if (n < 1 || bulkCost(def, owned, n, mult) > have) return 0;
+  s.run.resources[def.resource] -= bulkCost(def, owned, n, mult);
   s.run.followers[id] = owned + n;
   return n;
 }
@@ -84,11 +89,11 @@ export function revealAutomation(s, resource) {
   for (const f of FOLLOWERS) if (f.resource === resource) s.run.revealed[f.id] = true;
 }
 
-/** Shop reveal rule (§2c.10): an entry appears once you have half its cost, and stays. @param {GameState} s */
-export function revealEntries(s) {
+/** Shop reveal rule (§2c.10): an entry appears once you have half its cost, and stays. @param {GameState} s @param {(id: string) => number} [costMult] */
+export function revealEntries(s, costMult = () => 1) {
   const r = s.run;
   for (const f of FOLLOWERS) {
-    if (!r.revealed[f.id] && r.resources[f.resource] >= unitCost(f, followerCount(s, f.id)) / 2) r.revealed[f.id] = true;
+    if (!r.revealed[f.id] && r.resources[f.resource] >= unitCost(f, followerCount(s, f.id), costMult(f.id)) / 2) r.revealed[f.id] = true;
   }
   for (const rite of RITES) {
     if (!r.revealed[rite.id] && r.resources[rite.resource] >= rite.cost / 2) r.revealed[rite.id] = true;

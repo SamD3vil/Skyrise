@@ -9,9 +9,9 @@ import { RESOURCES } from '../data/resources.js';
  *   upgrades: Record<string, number[]>, pacts: string[], ended: boolean, soulsEarned: number,
  *   pactOffer: string[] | null, pactOffersMade: number, dialogue: { id: string, line: number } | null,
  *   clicks: number, introDone: boolean, depths: Record<string, number>, manage: string | null,
- *   newMilestones: { god: string, id: string }[],
+ *   newMilestones: { god: string, id: string }[], gathered: Record<string, number>,
  *   followers: Record<string, number>, rites: Record<string, boolean>, revealed: Record<string, boolean>,
- *   congregation: boolean, diggerIntroDone: boolean, lastPopupTick: number, acc: { gamble: number },
+ *   congregation: boolean, diggerIntroDone: boolean, lastPopupTick: number, acc: { gamble: number }, abilityState: Record<string, Record<string, any>>,
  *   stoke: { until: number, readyAt: number }, whisper: { next: number | null, spawn: { until: number, x: number, y: number } | null }
  * }} Run
  * @typedef {{ souls: number, runsCompleted: number, devotion: Record<string, string[]>, godRuns: Record<string, number>, seenUpgrades: string[], soulNodes: string[] }} Meta
@@ -38,6 +38,7 @@ export function createRun(runNumber) {
     depths: {}, // god id → pact depth (1 to 3) for this run
     manage: null, // unused since the Manage modal was removed (pact portraits open the Gods tab); always null, kept so the save shape is unchanged
     newMilestones: [], // Devotion milestones earned when this run ended
+    gathered: Object.fromEntries(RESOURCES.map((r) => [r.id, 0])), // total gained this run, never reduced by spending (Devotion "gather" milestones)
     followers: {}, // Congregation: follower id → owned
     rites: {}, // Congregation: rite id → bought this run
     revealed: {}, // shop entries shown so far (half-cost rule)
@@ -47,6 +48,7 @@ export function createRun(runNumber) {
     acc: { gamble: 0 }, // fractional progress of the auto-gamblers
     stoke: { until: 0, readyAt: 0 }, // Ember: tick the Stoke burst ends / tick it can be used again
     whisper: { next: null, spawn: null }, // Whispers: tick of the next spawn (null = unscheduled), and the live one (x, y in 0..1)
+    abilityState: {}, // pact ability id → its own saved scratch state (core/abilities.js)
     introDone: runNumber > 1, // run 1 opens with Sekmeth's dialogue; later runs go straight to pacts
     ended: false,
     soulsEarned: 0,

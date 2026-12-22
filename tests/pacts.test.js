@@ -5,7 +5,6 @@ import { deepenStatus, deepenPact, devotionRank, awardMilestones } from '../src/
 import { GODS } from '../src/data/gods.js';
 import { MILESTONES } from '../src/data/devotion.js';
 import { xpToNext } from '../src/core/xp.js';
-import { expectedShimmers } from '../src/core/shimmers.js';
 import { migrate, SAVE_VERSION } from '../src/core/save.js';
 
 /** Run state with a pact at depth 1, past the intro. */
@@ -24,25 +23,32 @@ const fullDevotion = (s, god) => { s.meta.devotion[god] = MILESTONES.map((m) => 
 const readyForDepth2 = (s, god = 'sekmeth', res = 'shimmers') => { s.meta.devotion[god] = ['first_pact', 'complete_3_runs']; s.run.level = 5; s.run.resources[res] = 100; };
 
 describe('pact depth bonuses', () => {
-  it('depth 1 applies immediately, labeled by source', () => {
+  it('depth 1 is the baseline for the own resource: Sekmeth has no stat line, Vyzemir has real Bone bonuses', () => {
     const s = withPact();
-    expect(stat(s, 'shimmerHit').value).toBeCloseTo(0.55);
-    expect(activeModifiers(s).map((m) => m.source.name)).toEqual(['Sekmeth, depth 1']);
+    expect(stat(s, 'shimmerHit').value).toBeCloseTo(0.45);
+    expect(activeModifiers(s)).toEqual([]);
+    const v = withPact('vyzemir');
+    expect(stat(v, 'boneClick').value).toBeCloseTo(1.5);
+    expect(activeModifiers(v).map((m) => m.source.name)).toEqual(['Vyzemir, depth 1']);
   });
-  it('depths are cumulative', () => {
+  it('a stat line upgrades in place: depth 3 replaces depth 2, it does not stack', () => {
     const s = withPact();
+    s.run.depths.sekmeth = 2;
+    expect(stat(s, 'shimmerHit').value).toBeCloseTo(0.55);
     s.run.depths.sekmeth = 3;
-    expect(stat(s, 'shimmerHit').value).toBeCloseTo(0.55);
-    expect(stat(s, 'shimmerCrit').value).toBeCloseTo(0.1);
-    expect(stat(s, 'shimmerCritAmount').value).toBe(4);
-    // ~0.95 Shimmers per Bone at depth 3
-    expect(expectedShimmers(stat(s, 'shimmerHit').value, stat(s, 'shimmerCrit').value, 4)).toBeCloseTo(0.95);
-    expect(stat(s, 'shimmerHit').breakdown.map((m) => m.source.name)).toEqual(['Sekmeth, depth 1']);
+    expect(stat(s, 'shimmerHit').value).toBeCloseTo(0.65); // +20%, not +10% and +20%
+    expect(stat(s, 'shimmerCrit').value).toBeCloseTo(0.1); // kept at +5%, not doubled
+    expect(stat(s, 'shimmerCritAmount').value).toBe(4); // a line added at depth 3
+    expect(stat(s, 'shimmerHit').breakdown.map((m) => m.source.name)).toEqual(['Sekmeth, depth 3']);
   });
-  it('multiplier depths multiply (Vyzemir)', () => {
+  it('multiplier lines upgrade in place too, and a depth may add new lines (Vyzemir)', () => {
     const s = withPact('vyzemir');
+    s.run.depths.vyzemir = 2;
+    expect(stat(s, 'boneClick').value).toBeCloseTo(2);
+    expect(stat(s, 'diggerOutput').value).toBeCloseTo(0.75);
     s.run.depths.vyzemir = 3;
-    expect(stat(s, 'boneClick').value).toBeCloseTo(4.5);
+    expect(stat(s, 'boneClick').value).toBeCloseTo(3);
+    expect(stat(s, 'diggerOutput').value).toBeCloseTo(1);
   });
   it('pact picks start at depth 1', () => {
     const s = createInitialState(2);

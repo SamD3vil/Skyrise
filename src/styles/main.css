@@ -413,9 +413,15 @@ button:active:not(:disabled) { transform: scale(0.95); }
 .action .whisper-orb { width: 36px; padding: 0; }
 @keyframes whisperfade { from { opacity: 1; transform: translate(-50%, -50%) scale(1); } to { opacity: 0.15; transform: translate(-50%, -50%) scale(0.6); } }
 
-/* Pact sub-tab: depth bonus list and the Deepen requirements checklist */
-.depth-list { display: grid; gap: 6px; margin-bottom: 16px; }
-.depth-list li.got { color: var(--text); }
+/* Pact sub-tab: one row per depth (reached lit, locked dimmed), then a separate Deepen card */
+.current-bonuses { padding: 10px; margin-bottom: 12px; border-left: 3px solid var(--accent); background: rgba(255, 255, 255, 0.03); }
+.depth-ladder { display: grid; gap: 8px; margin: 0 0 16px; padding: 0; }
+.depth-row { padding: 8px 10px; border: 1px solid var(--line, #2a2730); border-radius: 6px; }
+.depth-row.locked { opacity: 0.5; }
+.depth-head { margin-bottom: 4px; }
+.depth-bonuses { gap: 3px; }
+.deepen-card { display: grid; gap: 6px; justify-items: start; padding: 12px; border: 1px solid var(--accent); border-radius: 6px; }
+.deepen-head { font-weight: 600; }
 .checklist { display: grid; gap: 2px; }
 .checklist li.ok { color: #6fbf73; }
 .checklist li.no { color: #c0574d; }
@@ -481,3 +487,4 @@ button:active:not(:disabled) { transform: scale(0.95); }
 .grade-pips button::after { content: ''; position: absolute; inset: -6px; } /* a bigger click target than the circle */
 .grade-pips button:hover { border-color: var(--text); transform: scale(1.25); }
 .grade-pips button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.float.fail { color: #d9392b; font-size: 1.5rem; }

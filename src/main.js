@@ -27,12 +27,13 @@ const root = /** @type {HTMLElement} */ (document.getElementById('app'));
 
 const app = createApp(root, ref, {
   onSave: save,
-  onDebug: () => debug.toggle(),
+  onDebug: () => debug?.toggle(),
   onImport: (state) => { ref.state = state; save(); },
 });
-const debug = createDebugPanel(document.body, ref, runtime, {
+// Dev builds only: outside them the panel is never created, so its ` key toggle does nothing either.
+const debug = import.meta.env.DEV ? createDebugPanel(document.body, ref, runtime, {
   onReset: () => { if (confirm('Wipe the save and restart?')) { localStorage.removeItem(SAVE_KEY); ref.state = createInitialState(Date.now()); } },
-});
+}) : null;
 
 startLoop({
   tick: () => game.tick(ref.state),
