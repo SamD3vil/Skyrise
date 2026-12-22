@@ -89,23 +89,27 @@ export function stat(s, stat) {
 }
 
 export const durationTicks = (/** @type {GameState} */ s) => Math.round(stat(s, 'timerSeconds').value * TICK_RATE);
-export const remainingSeconds = (/** @type {GameState} */ s) => Math.max(0, (durationTicks(s) - s.run.tick) / TICK_RATE);
+/** The game tick at which the run ends: the doom timer's length plus the ticks Hold the Hour froze it for. @param {GameState} s */
+export const endTick = (s) => durationTicks(s) + (s.run.abilityState.holdHour?.frozen ?? 0);
+export const remainingSeconds = (/** @type {GameState} */ s) => Math.max(0, (endTick(s) - s.run.tick) / TICK_RATE);
 
 /** Game time stops during dialogue and choice screens, and when the run is over. @param {GameState} s */
 export function isPaused(s) {
   const r = s.run;
-  return r.ended || r.offer !== null || r.pactOffer !== null || r.dialogue !== null;
+  return r.ended || r.offer !== null || r.pactOffer !== null || r.dialogue !== null || !!r.abilityState.glimpse?.open;
 }
 
 /** Advance game time by one tick. @param {GameState} s */
 export function tick(s) {
   if (isPaused(s)) return;
   s.run.tick++;
+  const hold = s.run.abilityState.holdHour;
+  if (hold && s.run.tick <= hold.until) hold.frozen++; // Hold the Hour: the timer's end moves back by this tick
   runAutomation(s);
   runHook(s, 'onTick', { gain: (/** @type {string} */ id, /** @type {number} */ n) => gain(s, id, n) });
   revealEntries(s, (id) => followerCostMult(s, id));
   maybeDiggerIntro(s);
-  if (s.run.tick >= durationTicks(s)) endRun(s);
+  if (s.run.tick >= endTick(s)) endRun(s);
 }
 
 /** End the run (timer hit zero, or the player ended it early). Souls = game minutes ÷ 5, rounded down (§4). @param {GameState} s */
@@ -115,6 +119,7 @@ export function endRun(s) {
   s.run.offer = null;
   s.run.pactOffer = null;
   s.run.dialogue = null;
+  if (s.run.abilityState.glimpse) s.run.abilityState.glimpse.open = false;
   s.run.manage = null;
   s.run.pendingPicks = 0;
   s.run.soulsEarned = soulsAtTick(s.run.tick);
@@ -423,16 +428,118 @@ export function declinePact(s) {
 function openOfferIfNeeded(s) {
   const run = s.run;
   if (run.offer || run.pendingPicks <= 0 || run.ended || run.pactOffersMade === 0) return; // wait for the first pact decision (declining all leaves Unaligned boons)
-  rollOfferNow(s);
+  const locked = run.abilityState.glimpse?.locked;
+  if (locked) { // Aoqaa's Glimpse already rolled this level-up's offer: it opens as locked (minus any card taken)
+    run.abilityState.glimpse.locked = null;
+    run.offer = locked.offer;
+    run.offerGrades = locked.grades;
+  } else rollOfferNow(s);
   (run.abilityState.reroll ??= {}).used = false; // each level-up has its own reroll
+}
+
+/** Roll the cards, rarity, then Grade of an offer (hooks applied) without opening it. @param {GameState} s @returns {{ offer: string[], grades: Record<string, number> }} */
+function rollOfferCards(s) {
+  const offer = runHook(s, 'onLevelUpOffer', { offer: rollUpgradeOffer(s) }).offer;
+  const grades = rollOfferGrades(s, offer);
+  markSeen(s, offer);
+  return { offer, grades };
 }
 
 /** Roll the cards, rarity, then Grade of the open offer (a fresh offer, or a reroll). @param {GameState} s */
 function rollOfferNow(s) {
-  const run = s.run;
-  run.offer = runHook(s, 'onLevelUpOffer', { offer: rollUpgradeOffer(s) }).offer;
-  run.offerGrades = rollOfferGrades(s, run.offer);
-  markSeen(s, run.offer);
+  const { offer, grades } = rollOfferCards(s);
+  s.run.offer = offer;
+  s.run.offerGrades = grades;
+}
+
+/** Cards per level-up offer: 3, or 4 with Aoqaa's Fourth Omen. @param {GameState} s */
+export const offerSize = (s) => abilityParams(s, 'fourthOmen')?.cards ?? 3;
+
+/**
+ * Glimpse the Future (Aoqaa, depth 1): state of the ability, or null without it. `cost` is what the next
+ * Glimpse takes (Whispers), `locked` the offer already rolled for the next level-up (or null).
+ * @param {GameState} s @returns {{ cost: number, count: number, locked: { offer: string[], grades: Record<string, number> } | null, open: boolean, canGlimpse: boolean } | null}
+ */
+export function glimpseStatus(s) {
+  const p = abilityParams(s, 'glimpse');
+  if (!p || !resourceAvailable(s, 'whispers')) return null;
+  const g = s.run.abilityState.glimpse ?? {};
+  const count = g.count ?? 0;
+  const cost = Math.ceil(p.cost * p.growth ** count - 1e-9); // 5, 8, 12, 17, ...
+  const locked = g.locked ?? null;
+  return { cost, count, locked, open: !!g.open, canGlimpse: !isPaused(s) && !locked && s.run.resources.whispers >= cost };
+}
+
+/**
+ * Glimpse: pay Whispers to roll the NEXT level-up's offer now and lock it (cards and Grades). Uses the
+ * seeded RNG, so the roll is saved. Taking a pact or deepening afterwards cannot reroll it.
+ * @param {GameState} s @returns {boolean} false if it is not allowed
+ */
+export function glimpse(s) {
+  const st = glimpseStatus(s);
+  if (!st || !st.canGlimpse) return false;
+  s.run.resources.whispers -= st.cost;
+  const g = (s.run.abilityState.glimpse ??= {});
+  g.count = st.count + 1;
+  g.locked = rollOfferCards(s);
+  g.open = true; // the choice screen pauses game time, like a level-up
+  return true;
+}
+
+/** Close the Glimpse screen and keep the offer locked for the next level-up. @param {GameState} s @returns {boolean} */
+export function closeGlimpse(s) {
+  const g = s.run.abilityState.glimpse;
+  if (!g?.open) return false;
+  g.open = false;
+  s.run.lastPopupTick = s.run.tick;
+  return true;
+}
+
+/**
+ * Take one card of the locked Glimpse offer now, as a bonus pick, from the open Glimpse screen (which then closes).
+ * The card leaves the offer (the next level-up shows one card fewer). Stack limits were checked at the roll. @param {GameState} s @param {string} id @returns {boolean}
+ */
+export function takeGlimpseCard(s, id) {
+  const locked = s.run.abilityState.glimpse?.locked;
+  if (!s.run.abilityState.glimpse?.open || !locked || !locked.offer.includes(id)) return false;
+  addPick(s.run.upgrades, id, locked.grades[id] ?? 1);
+  locked.offer = locked.offer.filter((x) => x !== id);
+  delete locked.grades[id];
+  s.run.abilityState.glimpse.open = false;
+  s.run.lastPopupTick = s.run.tick;
+  return true;
+}
+
+/**
+ * Hold the Hour (Aoqaa, depth 3): state of the ability, or null without it. Times are in seconds.
+ * @param {GameState} s @returns {{ cost: number, uses: number, max: number, frozenLeft: number, cooldownLeft: number, canUse: boolean } | null}
+ */
+export function holdHourStatus(s) {
+  const p = abilityParams(s, 'holdHour');
+  if (!p || !resourceAvailable(s, 'whispers')) return null;
+  const h = s.run.abilityState.holdHour ?? {};
+  const uses = h.uses ?? 0;
+  const frozenLeft = Math.max(0, ((h.until ?? 0) - s.run.tick) / TICK_RATE);
+  const cooldownLeft = Math.max(0, ((h.readyAt ?? 0) - s.run.tick) / TICK_RATE);
+  return { cost: p.cost, uses, max: p.max, frozenLeft, cooldownLeft, canUse: !isPaused(s) && uses < p.max && cooldownLeft === 0 && s.run.resources.whispers >= p.cost };
+}
+
+/**
+ * Hold the Hour: pay Whispers to freeze the doom timer for a while (game time still passes, so the run
+ * earns Souls for it). Limited by a cooldown and a per-run count.
+ * @param {GameState} s @returns {boolean} false if it is not allowed
+ */
+export function holdHour(s) {
+  const st = holdHourStatus(s);
+  const p = abilityParams(s, 'holdHour');
+  if (!st || !p || !st.canUse) return false;
+  s.run.resources.whispers -= st.cost;
+  const h = (s.run.abilityState.holdHour ??= {});
+  h.uses = st.uses + 1;
+  h.until = s.run.tick + Math.round(p.seconds * TICK_RATE);
+  h.readyAt = s.run.tick + Math.round(p.cooldown * TICK_RATE);
+  h.frozen ??= 0;
+  return true;
 }
 
 /**
@@ -482,7 +589,7 @@ export function rollUpgradeOffer(s) {
   const pool = UPGRADES.filter((u) => (run.pacts.length ? run.pacts.includes(u.god) : u.god === UNALIGNED.id));
   const boost = stat(s, 'rarityWeight').value; // Sekmeth depth 3: every tier above Mortal
   const rarities = RARITIES.filter((r) => run.number > 1 || TUTORIAL_RARITIES.includes(r.id)).map((r) => (r.id === 'mortal' ? r : { ...r, weight: r.weight * boost }));
-  return rollOffer(s.rng, pool, ownedCounts(run.upgrades), rarities, 3);
+  return rollOffer(s.rng, pool, ownedCounts(run.upgrades), rarities, offerSize(s));
 }
 
 /**

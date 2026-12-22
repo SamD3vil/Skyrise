@@ -6,9 +6,8 @@ import { costReq, devotionReq, levelReq, capacityReq, addLine, multLine } from '
  * Art lives in public/art/gods/<id>/ (see ui/portrait.js).
  *
  * `depths[i]` is what pact depth i+1 grants: stat lines (upgrade in place) and abilities (cumulative);
- * the shape and rules are in data/pacts.js. Values are placeholders (§3 "Pact Depth"). Vyzemir, Sekmeth and Garrak have
- * abilities so far (behavior in core/godAbilities.js, Reroll, Burn Bone and Overstoke in core/game.js); Aoqaa's `abilities` are empty and
- * his stats are a stand-in.
+ * the shape and rules are in data/pacts.js. Values are placeholders (§3 "Pact Depth"). All four gods have
+ * abilities (behavior in core/godAbilities.js; Reroll, Burn Bone, Overstoke, Glimpse, Fourth Omen and Hold the Hour in core/game.js).
  * @typedef {import('./pacts.js').DepthDef} DepthDef
  * `sex` only changes the title shown in the UI: "God of X" or, for female gods, "Goddess of X" (see godTitle).
  * @typedef {{ id: string, name: string, sex: 'male' | 'female', domain: string, species: string, complexity: string, qualifiers: string[], favoredResource: string, accent: string, flavor: string, portrait?: string, depths: DepthDef[] }} GodDef
@@ -25,6 +24,15 @@ const reroll = (name, fail) => ({ id: 'reroll', name, text: `Once per level-up, 
 
 /** Garrak's Overstoke: Stoke while it is cooling down by paying Ember; the cooldown restarts. @type {import('./pacts.js').AbilityDef} */
 const overstoke = { id: 'overstoke', name: 'Overstoke', text: 'You may Stoke while it is cooling down, by paying 25 Ember. The cooldown then restarts.', params: { cost: 25 } };
+
+/** Aoqaa's Glimpse the Future: pay Whispers to roll and lock the next level-up's offer and take one card now. The cost is `cost` × `growth` per Glimpse already used this run. @type {import('./pacts.js').AbilityDef} */
+const glimpse = { id: 'glimpse', name: 'Glimpse the Future', text: 'Pay Whispers to see the next level-up\'s offer and take one of its cards now. That card leaves the offer. The cost starts at 5 Whispers and grows ×1.5 with every Glimpse this run.', params: { cost: 5, growth: 1.5 } };
+
+/** Aoqaa's Fourth Omen: level-up offers have 4 cards. @type {import('./pacts.js').AbilityDef} */
+const fourthOmen = { id: 'fourthOmen', name: 'Fourth Omen', text: 'Level-up offers have 4 cards instead of 3.', params: { cards: 4 } };
+
+/** Aoqaa's Hold the Hour: pay Whispers to freeze the doom timer; a cooldown and a per-run limit. @type {import('./pacts.js').AbilityDef} */
+const holdHour = { id: 'holdHour', name: 'Hold the Hour', text: 'Spend 10 Whispers to freeze the doom timer for 15 s (60 s cooldown, at most 3 per run).', params: { cost: 10, seconds: 15, cooldown: 60, max: 3 } };
 
 /** Display-only "god" for boons: not a pact option, so it is not in GODS. Neutral color, no icon or art. @type {GodDef} */
 export const UNALIGNED = { id: 'unaligned', name: 'Unaligned', sex: 'male', domain: '', species: '', complexity: '', qualifiers: [], favoredResource: '', accent: '#8a8590', flavor: '', depths: [] };
@@ -58,9 +66,9 @@ export const GODS = [
   {
     id: 'aoqaa', name: 'Aoqaa', sex: 'male', domain: 'Omens', species: 'Flying whale', complexity: 'High', qualifiers: ['Planning', 'Information', 'Control'], favoredResource: 'whispers', accent: '#5b6fd6', flavor: 'A great whale drifting between the stars, singing what has not yet happened.',
     depths: [
-      { stats: [addLine('timerSeconds', 30)], abilities: [] },
-      { stats: [addLine('timerSeconds', 60)], abilities: [], requires: [costReq(100), devotionReq(2), levelReq(5), capacityReq()] },
-      { stats: [addLine('timerSeconds', 90)], abilities: [], requires: [costReq(400), devotionReq(4), levelReq(10), capacityReq()] },
+      { stats: [], abilities: [glimpse] },
+      { stats: [addLine('whisperGain', 1), addLine('whisperLifetime', 2), addLine('timerSeconds', 30)], abilities: [fourthOmen], requires: [costReq(100), devotionReq(2), levelReq(5), capacityReq()] },
+      { stats: [addLine('whisperGain', 2), addLine('whisperLifetime', 3), addLine('timerSeconds', 60), addLine('listenerChance', 0.1)], abilities: [holdHour], requires: [costReq(400), devotionReq(4), levelReq(10), capacityReq()] },
     ],
   },
 ];

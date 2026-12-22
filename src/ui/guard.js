@@ -15,6 +15,7 @@ export function screenKey(run) {
   if (run.dialogue) return `vn:${run.dialogue.id}:${run.dialogue.line}`;
   if (run.pactOffer) return `pact:${run.pactOffersMade}:${run.pactOffer.join(',')}`;
   if (run.offer) return `offer:${run.offer.join(',')}`;
+  if (run.abilityState.glimpse?.open) return `glimpse:${run.abilityState.glimpse.count}`;
   if (run.ended) return 'over';
   return null;
 }

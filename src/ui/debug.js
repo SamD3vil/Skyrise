@@ -1,6 +1,6 @@
 // @ts-check
 import { RESOURCES } from '../data/resources.js';
-import { gain, durationTicks, debugOffer } from '../core/game.js';
+import { gain, endTick, debugOffer } from '../core/game.js';
 import { RARITIES } from '../data/rarities.js';
 import { GODS } from '../data/gods.js';
 import { MILESTONES } from '../data/devotion.js';
@@ -56,7 +56,7 @@ export function createDebugPanel(root, ref, runtime, hooks) {
     const s = ref.state;
     if (s.run.ended) return;
     s.run.offer = s.run.pactOffer = s.run.dialogue = s.run.manage = null; // an open screen must not block the skip
-    s.run.tick = durationTicks(s) - 1; // the next tick ends the run
+    s.run.tick = endTick(s) - 1; // the next tick ends the run
   };
   act('congregation').onclick = () => { ref.state.run.congregation = true; };
   act('devotion').onclick = () => { for (const g of GODS) ref.state.meta.devotion[g.id] = MILESTONES.map((m) => m.id); };

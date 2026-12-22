@@ -80,6 +80,7 @@ export function createApp(root, ref, hooks) {
     <div class="vn-box"><div class="vn-name" data-el="vnname"></div><div class="vn-text" data-el="vntext"></div><div class="vn-next">click to continue ▸</div></div>
   </div>
   <div class="overlay" data-el="pact"><div class="overlay-inner"><h2 data-el="pacttitle"></h2><div class="cards" data-el="pactcards"></div><button data-act="declinepact" data-el="declinepact">Decline</button></div></div>
+  <div class="overlay" data-el="glimpse"><div class="overlay-inner"><h2>Glimpse the Future: take a card now</h2><div class="muted">The card you take leaves the next level-up's offer.</div><div class="cards" data-el="glimpsecards"></div><button class="secondary" data-act="keepglimpse" data-el="keepglimpse">Keep for the level-up</button></div></div>
   <div class="overlay" data-el="offer"><div class="overlay-inner"><h2>Level up: choose an upgrade</h2><div class="cards" data-el="cards"></div><button data-act="reroll" data-el="reroll" hidden></button></div></div>
   <div class="overlay" data-el="confirm"><div class="overlay-inner dialog-box"><h2>End this run?</h2><p data-el="confirmtext"></p><div class="row"><button data-act="cancelend">Keep playing</button><button data-act="confirmend">End run</button></div></div></div>
   <div class="overlay" data-el="over"><div class="overlay-inner dialog-box"><h2>The sky falls</h2><p data-el="overtext"></p><div class="muted" data-el="overdevotion"></div><button data-act="tohub">Continue</button></div></div>
@@ -257,6 +258,14 @@ export function createApp(root, ref, hooks) {
     if (n) floatText(ev, `+${fmt(n)}`, 'hit');
   };
   whisperBlock.b.onclick = catchIt;
+  // Aoqaa's abilities: Glimpse the Future (depth 1) and Hold the Hour (depth 3) are extra buttons, shown only while active.
+  const glimpseBtn = document.createElement('button');
+  glimpseBtn.className = 'secondary';
+  glimpseBtn.onclick = () => { game.glimpse(ref.state); }; // pays and opens the paused screen
+  const holdBtn = document.createElement('button');
+  holdBtn.className = 'secondary';
+  holdBtn.onclick = (ev) => { if (game.holdHour(ref.state)) floatText(ev, 'Time held', 'hit'); };
+  whisperBlock.b.after(glimpseBtn, holdBtn);
 
   // In-game confirm for ending early. UI-only state: while open, game time is paused via isModalOpen().
   let confirmOpen = false;
@@ -264,7 +273,7 @@ export function createApp(root, ref, hooks) {
   btn('end').onclick = () => {
     const run = ref.state.run;
     if (run.ended || game.isPaused(ref.state)) return;
-    const n = soulProjection(run.tick, game.durationTicks(ref.state)).now;
+    const n = soulProjection(run.tick, game.endTick(ref.state)).now;
     el('confirmtext').textContent = `You will earn ${n} Soul${n === 1 ? '' : 's'} (a Soul every 5 minutes).`;
     setConfirm(true);
   };
@@ -272,6 +281,7 @@ export function createApp(root, ref, hooks) {
     if (!inputReady()) return;
     if (game.rerollOffer(ref.state) === 'failed') floatText(ev, 'Reroll failed', 'fail'); // the overlay closes, so say why
   };
+  btn('keepglimpse').onclick = () => { if (inputReady()) game.closeGlimpse(ref.state); };
   btn('declinepact').onclick =() => { if (inputReady()) game.declinePact(ref.state); };
   btn('cancelend').onclick = () => setConfirm(false);
   btn('confirmend').onclick = () => { setConfirm(false); game.endRun(ref.state); };
@@ -466,6 +476,28 @@ export function createApp(root, ref, hooks) {
     overBtn.hidden = over === null;
     if (over !== null) { overBtn.disabled = !game.canOverstoke(s); overBtn.textContent = `Overstoke (${over} Ember)`; }
     whisperStat.textContent = `+${num(game.stat(s, 'whisperGain').value)} Whispers`;
+    const gl = game.glimpseStatus(s);
+    glimpseBtn.hidden = !gl;
+    if (gl) {
+      glimpseBtn.disabled = !gl.canGlimpse;
+      glimpseBtn.textContent = gl.locked ? 'Recharging...' : `Glimpse the Future (${gl.cost} Whispers)`;
+    }
+    el('glimpse').classList.toggle('open', !!gl?.open);
+    rebuild('glimpse', gl?.open && gl.locked ? gl.locked.offer.map((id) => id + (gl.locked?.grades[id] ?? 1)).join(',') : '', () => {
+      el('glimpsecards').replaceChildren(...(gl?.open ? gl.locked?.offer ?? [] : []).map((id) => {
+        const up = /** @type {NonNullable<typeof UPGRADES[number]>} */ (UPGRADES.find((u) => u.id === id));
+        const c = upgradeCard(up, { grade: gl?.locked?.grades[id] ?? 1 });
+        c.style.setProperty('--power', String(rarityIndex(up.rarity)));
+        c.onclick = () => { if (inputReady()) flourish('glimpse', c, () => game.takeGlimpseCard(ref.state, id)); };
+        return c;
+      }));
+    });
+    const hh = game.holdHourStatus(s);
+    holdBtn.hidden = !hh;
+    if (hh) {
+      holdBtn.disabled = !hh.canUse;
+      holdBtn.textContent = hh.frozenLeft > 0 ? `Time held ${clock(hh.frozenLeft)}` : hh.uses >= hh.max ? 'Hold the Hour (used up)' : hh.cooldownLeft > 0 ? `Hold the Hour (ready in ${clock(hh.cooldownLeft)})` : `Hold the Hour (${hh.cost} Whispers, ${hh.max - hh.uses} left)`;
+    }
     const spawn = run.whisper.spawn;
     actions.whispers.disabled = paused || !spawn;
     actions.whispers.textContent = spawn ? 'Catch the Whisper!' : 'Waiting for a Whisper…';
@@ -503,7 +535,7 @@ export function createApp(root, ref, hooks) {
     el('xpgain').textContent = `XP gain ×${num(game.stat(s, 'xpGain').value)}`;
 
     // Soul projection (game time only, so it follows pauses and timer extensions)
-    const sp = soulProjection(run.tick, game.durationTicks(s));
+    const sp = soulProjection(run.tick, game.endTick(s));
     // Souls are hidden on run 1 (the tutorial run); the divider goes with them
     const soulsHidden = run.number === 1;
     el('soulsbox').toggleAttribute('hidden', soulsHidden);
@@ -524,7 +556,7 @@ export function createApp(root, ref, hooks) {
     // Dim screens whose input guard is still active
     guard.sync(screenKey(run));
     const locked = !guard.ready();
-    for (const n of ['vn', 'pact', 'offer', 'over']) el(n).classList.toggle('locked', locked);
+    for (const n of ['vn', 'pact', 'offer', 'glimpse', 'over']) el(n).classList.toggle('locked', locked);
 
     // "Devotion earned" notice when a milestone completes (also mid-run)
     if (run.newMilestones.length > seenMilestones) {
