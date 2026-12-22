@@ -227,6 +227,48 @@ export function stoke(s) {
   return { flat: 0 };
 }
 
+/** A god ability's params as they stand now, or null without it. @param {GameState} s @param {string} id */
+const abilityParams = (s, id) => activeAbilities(s).find((a) => a.ability.id === id)?.ability.params ?? null;
+
+/** Burn Bone (Garrak, depth 1): its params ({ bone, ember }) while the ability is active, else null. @param {GameState} s */
+export const burnBoneParams = (s) => (resourceAvailable(s, 'ember') ? abilityParams(s, 'burnBone') : null);
+
+/**
+ * Burn Bone: turn `bone` Bone into `ember` Ember at once. The Ember is gathered (it earns XP; the Bone spent does not lose any).
+ * @param {GameState} s @returns {number} Ember gained, or 0 if it could not be used
+ */
+export function burnBone(s) {
+  const p = burnBoneParams(s);
+  if (!p || isPaused(s) || s.run.resources.bone < p.bone) return 0;
+  s.run.resources.bone -= p.bone;
+  gain(s, 'ember', p.ember);
+  return p.ember;
+}
+
+/** Overstoke (Garrak, depth 2): the Ember cost while the ability is active (the button is always shown), else null. @param {GameState} s */
+export function overstokeCost(s) {
+  const p = abilityParams(s, 'overstoke');
+  return p && resourceAvailable(s, 'ember') ? p.cost : null;
+}
+
+/** Can Overstoke be used now? Stoke must not be ready (use the plain Stoke then), there must be Ember income to burn, and the Ember must be there. A burst still running may be restarted, so Overstoke can keep you stoked. @param {GameState} s */
+export function canOverstoke(s) {
+  const cost = overstokeCost(s);
+  return cost !== null && !isPaused(s) && s.run.tick < s.run.stoke.readyAt && emberPerSecond(s) > 0 && s.run.resources.ember >= cost;
+}
+
+/**
+ * Overstoke: Stoke again before it is ready (during the burst or the cooldown) by paying Ember. Starts a fresh burst and restarts the cooldown.
+ * @param {GameState} s @returns {boolean} false if it could not be used
+ */
+export function overstoke(s) {
+  const cost = overstokeCost(s);
+  if (cost === null || !canOverstoke(s)) return false;
+  s.run.resources.ember -= cost;
+  s.run.stoke.readyAt = s.run.tick; // ready now, so the normal Stoke path starts the burst and the new cooldown
+  return stoke(s) !== null;
+}
+
 /** Chance that a Listener-heard Whisper is caught for you. @param {GameState} s */
 export const listenerCatchChance = (s) => Math.min(LISTENER_CAP, (s.run.followers.listener ?? 0) * stat(s, 'listenerChance').value);
 

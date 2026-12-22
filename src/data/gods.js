@@ -6,9 +6,9 @@ import { costReq, devotionReq, levelReq, capacityReq, addLine, multLine } from '
  * Art lives in public/art/gods/<id>/ (see ui/portrait.js).
  *
  * `depths[i]` is what pact depth i+1 grants: stat lines (upgrade in place) and abilities (cumulative);
- * the shape and rules are in data/pacts.js. Values are placeholders (§3 "Pact Depth"). Vyzemir and Sekmeth have
- * abilities so far (behavior in core/godAbilities.js, and Reroll in core/game.js); the other gods' `abilities` are empty and Garrak
- * Ogul's and Aoqaa's stats are stand-ins.
+ * the shape and rules are in data/pacts.js. Values are placeholders (§3 "Pact Depth"). Vyzemir, Sekmeth and Garrak have
+ * abilities so far (behavior in core/godAbilities.js, Reroll, Burn Bone and Overstoke in core/game.js); Aoqaa's `abilities` are empty and
+ * his stats are a stand-in.
  * @typedef {import('./pacts.js').DepthDef} DepthDef
  * `sex` only changes the title shown in the UI: "God of X" or, for female gods, "Goddess of X" (see godTitle).
  * @typedef {{ id: string, name: string, sex: 'male' | 'female', domain: string, species: string, complexity: string, qualifiers: string[], favoredResource: string, accent: string, flavor: string, portrait?: string, depths: DepthDef[] }} GodDef
@@ -22,6 +22,9 @@ const hoard = (cap) => ({ id: 'hoard', name: 'Hoard', text: `+1% Bone per click 
 
 /** Sekmeth's Reroll: once per level-up, reroll the offered cards; `fail` of rerolls offer nothing and lose the pick. @param {string} name @param {number} fail @returns {import('./pacts.js').AbilityDef} */
 const reroll = (name, fail) => ({ id: 'reroll', name, text: `Once per level-up, reroll the offered cards. ${Math.round(fail * 100)}% of rerolls fail and offer nothing, so you lose that pick.`, params: { failChance: fail } });
+
+/** Garrak's Overstoke: Stoke while it is cooling down by paying Ember; the cooldown restarts. @type {import('./pacts.js').AbilityDef} */
+const overstoke = { id: 'overstoke', name: 'Overstoke', text: 'You may Stoke while it is cooling down, by paying 25 Ember. The cooldown then restarts.', params: { cost: 25 } };
 
 /** Display-only "god" for boons: not a pact option, so it is not in GODS. Neutral color, no icon or art. @type {GodDef} */
 export const UNALIGNED = { id: 'unaligned', name: 'Unaligned', sex: 'male', domain: '', species: '', complexity: '', qualifiers: [], favoredResource: '', accent: '#8a8590', flavor: '', depths: [] };
@@ -47,9 +50,9 @@ export const GODS = [
   {
     id: 'garrak', name: 'Garrak Ogul', sex: 'male', domain: 'Wrath', species: 'Lava crocodile', complexity: 'Moderate', qualifiers: ['Burst', 'Risk/reward'], favoredResource: 'ember', accent: '#e8782c', flavor: 'A river of molten fury wearing the shape of a crocodile.',
     depths: [
-      { stats: [multLine('xpGain', 1.25)], abilities: [] },
-      { stats: [multLine('xpGain', 1.5)], abilities: [], requires: [costReq(100), devotionReq(2), levelReq(5), capacityReq()] },
-      { stats: [multLine('xpGain', 2)], abilities: [], requires: [costReq(400), devotionReq(4), levelReq(10), capacityReq()] },
+      { stats: [], abilities: [{ id: 'burnBone', name: 'Burn Bone', text: 'A button that turns 10 Bone into 5 Ember at once.', params: { bone: 10, ember: 5 } }] },
+      { stats: [multLine('brazierOutput', 1.15), addLine('stokeMult', 1)], abilities: [overstoke], requires: [costReq(100), devotionReq(2), levelReq(5), capacityReq()] },
+      { stats: [multLine('brazierOutput', 1.3), addLine('stokeMult', 1), addLine('stokeSeconds', 3), addLine('emberRate', 0.5)], abilities: [{ id: 'wildfire', name: 'Wildfire', text: 'While a Stoke burst is on, Bone per second from Diggers is ×2.', params: { mult: 2 } }], requires: [costReq(400), devotionReq(4), levelReq(10), capacityReq()] },
     ],
   },
   {

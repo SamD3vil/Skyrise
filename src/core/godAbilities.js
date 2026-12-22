@@ -45,6 +45,14 @@ registerAbility('pity', {
   onGamble: ({ state }, ctx) => { state.misses = ctx.result.kind === 'nothing' ? (state.misses ?? 0) + 1 : 0; },
 });
 
+// Wildfire (Garrak): while a Stoke burst is on, Digger output is multiplied. Reads the burst's end tick
+// directly (game.js imports this file, so it cannot import stokeActive).
+registerAbility('wildfire', {
+  onModifiers: ({ s, godId, params }, ctx) => {
+    if (s.run.tick < s.run.stoke.until) ctx.mods.push({ stat: 'diggerOutput', kind: 'mult', value: params.mult, source: { type: 'pact', id: godId, name: 'Garrak Ogul, Wildfire' } });
+  },
+});
+
 // Tithe: interest on the held Bone, paid every tick (rate is per second).
 registerAbility('tithe', {
   onTick: ({ s, params }, ctx) => ctx.gain('bone', (s.run.resources.bone * params.rate) / TICK_RATE),

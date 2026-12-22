@@ -231,6 +231,19 @@ export function createApp(root, ref, hooks) {
     const r = game.stoke(ref.state);
     if (r) floatText(ev, r.flat ? `+${fmt(r.flat)}` : 'Stoked!', 'hit');
   };
+  // Garrak's abilities: Burn Bone (depth 1) and Overstoke (depth 2) are extra buttons, shown only while active.
+  const burnBtn = document.createElement('button');
+  burnBtn.className = 'secondary';
+  burnBtn.onclick = (ev) => {
+    const n = game.burnBone(ref.state);
+    if (n) floatText(ev, `+${fmt(n)}`, 'hit');
+  };
+  const overBtn = document.createElement('button');
+  overBtn.className = 'secondary';
+  overBtn.onclick = (ev) => {
+    if (game.overstoke(ref.state)) floatText(ev, 'Overstoked!', 'hit');
+  };
+  emberBlock.b.after(burnBtn, overBtn);
 
   // Whispers: one appears at a random spot now and then, and fades unless caught (run 2 on).
   const whisperBlock = block('whispers', 'Catch the Whisper', '<div class="whisper-field" data-field></div><div class="statline"><span>Per catch</span><b data-whisperstat></b></div>');
@@ -446,6 +459,12 @@ export function createApp(root, ref, hooks) {
     actions.ember.disabled = paused || cool > 0;
     actions.ember.textContent = lit ? `Stoked! ${clock((run.stoke.until - run.tick) / TICK_RATE)}` : cool > 0 ? `Cooling ${clock(cool)}` : 'Stoke';
     emberStat.textContent = `${num(rates.ember)}/s`;
+    const burn = game.burnBoneParams(s);
+    burnBtn.hidden = !burn;
+    if (burn) { burnBtn.disabled = paused || run.resources.bone < burn.bone; burnBtn.textContent = `Burn Bone (${burn.bone} Bone → ${burn.ember} Ember)`; }
+    const over = game.overstokeCost(s);
+    overBtn.hidden = over === null;
+    if (over !== null) { overBtn.disabled = !game.canOverstoke(s); overBtn.textContent = `Overstoke (${over} Ember)`; }
     whisperStat.textContent = `+${num(game.stat(s, 'whisperGain').value)} Whispers`;
     const spawn = run.whisper.spawn;
     actions.whispers.disabled = paused || !spawn;
