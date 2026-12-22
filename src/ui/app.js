@@ -89,14 +89,23 @@ export function createApp(root, ref, hooks) {
     <div class="row"><button data-act="doexport">Export current game</button><button data-act="doimport">Import from text</button><button data-act="closedata">Close</button></div></div></div>`;
 
   let activeTab = 'resources';
-  // The Congregation button pulses only when it newly appears during this session (the intro reveals it),
-  // not on every reload or in later runs.
+  // A tab pulses when it newly appears during this session (the Congregation intro reveals it, Upgrades
+  // opens at level 2, Gods at the intro), not on every reload or in later runs. A wipe or an import swaps
+  // in a new state object: the tabs it already shows count as known (no pulse), and a wipe starts from
+  // Resources alone, so its tabs pulse when they appear.
   const everVisible = new Set(visibleTabs(ref.state).map((t) => t.id));
+  let everState = ref.state;
   const pulsing = new Set();
   /** @type {Record<string, HTMLButtonElement>} */ let navButtons = {};
 
   function renderNav() {
     const s = ref.state;
+    if (s !== everState) {
+      everState = s;
+      everVisible.clear();
+      for (const t of visibleTabs(s)) everVisible.add(t.id);
+      pulsing.clear();
+    }
     const tabs = visibleTabs(s);
     const cur = currentTab(s, activeTab);
     for (const t of tabs) if (!everVisible.has(t.id)) { everVisible.add(t.id); pulsing.add(t.id); }
