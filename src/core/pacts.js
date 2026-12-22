@@ -15,11 +15,13 @@ export const BASE_PACT_CAPACITY = 1;
  * Pact Capacity (§3): the cap on total Pact Depth across all pacts. This is the ONE place the cap is
  * derived. Run 1: 0 until Sekmeth is encountered (his intro opens, which sets `introDone`), then 1.
  * Run 2 on: BASE_PACT_CAPACITY plus the Souls tree's "+1 Pact Capacity" node (run 2: 1, run 3+: 2 once bought).
+ * `run.debugCapacity` is the Debug panel's per-run bonus (optional, 0 when absent); it is added on every run.
  * @param {import('./state.js').GameState} s
  */
 export function pactCapacity(s) {
-  if (s.run.number !== 1) return BASE_PACT_CAPACITY + soulBonus(s, 'pactCapacity');
-  return s.run.introDone ? 1 : 0;
+  const debug = s.run.debugCapacity ?? 0;
+  if (s.run.number !== 1) return BASE_PACT_CAPACITY + soulBonus(s, 'pactCapacity') + debug;
+  return (s.run.introDone ? 1 : 0) + debug;
 }
 
 /** Capacity used: the sum of Pact Depth over this run's pacts. @param {import('./state.js').GameState} s */

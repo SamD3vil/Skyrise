@@ -20,7 +20,8 @@ export function createDebugPanel(root, ref, runtime, hooks) {
     <div class="muted">Speed</div><div class="btns" data-speeds></div>
     <div class="muted">Grant +100</div><div class="btns" data-grants></div>
     <div class="muted">Upgrade pick</div><div class="btns" data-offers></div>
-    <div class="btns"><button data-act="congregation">Unlock Congregation</button><button data-act="devotion">Max Devotion (all gods)</button><button data-act="nodevotion">Clear Devotion</button></div>
+    <div class="muted">Manage Gods</div>
+    <div class="btns"><button data-act="capacity">+1 Pact Capacity</button><button data-act="devotion">Max Devotion (all gods)</button></div>
     <div class="btns"><button data-act="skip">Skip to end of timer</button><button data-act="reset">Wipe save</button></div>`;
   root.append(el);
 
@@ -58,9 +59,8 @@ export function createDebugPanel(root, ref, runtime, hooks) {
     s.run.offer = s.run.pactOffer = s.run.dialogue = s.run.manage = null; // an open screen must not block the skip
     s.run.tick = endTick(s) - 1; // the next tick ends the run
   };
-  act('congregation').onclick = () => { ref.state.run.congregation = true; };
+  act('capacity').onclick = () => { ref.state.run.debugCapacity = (ref.state.run.debugCapacity ?? 0) + 1; };
   act('devotion').onclick = () => { for (const g of GODS) ref.state.meta.devotion[g.id] = MILESTONES.map((m) => m.id); };
-  act('nodevotion').onclick = () => { ref.state.meta.devotion = {}; };
   act('reset').onclick = hooks.onReset;
 
   const toggle = () => el.classList.toggle('open');

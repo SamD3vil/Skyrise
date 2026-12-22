@@ -44,7 +44,7 @@ export function createApp(root, ref, hooks) {
         <div class="toolbar">
           <span class="muted" data-el="meta"></span>
           <button data-act="save">Save</button><button data-act="data">Export / Import</button>
-          <button data-act="debug">Debug</button><button data-act="end">End run early</button>
+          ${import.meta.env.DEV ? '<button data-act="debug">Debug</button>' : ''}<button data-act="end">End run early</button>
         </div>
       </header>
       <div class="strip panel" data-el="strip">
@@ -290,7 +290,7 @@ export function createApp(root, ref, hooks) {
   let hubOpen = false;
   const hub = createHub(el('hub'), ref, { onBegin: () => { hubOpen = false; hideTooltip(); game.startNewRun(ref.state); } });
   btn('tohub').onclick = () => { if (inputReady()) hubOpen = true; };
-  btn('debug').onclick = hooks.onDebug;
+  if (import.meta.env.DEV) btn('debug').onclick = hooks.onDebug; // the Debug button only exists in dev builds
   btn('save').onclick = (ev) => { hooks.onSave(); floatText(ev, 'Saved'); };
   btn('data').onclick = () => { el('datamsg').textContent = ''; el('data').classList.add('open'); };
   btn('closedata').onclick = () => el('data').classList.remove('open');
