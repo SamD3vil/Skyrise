@@ -169,5 +169,5 @@ export function awardMilestones(s, event, godIds = s.run.pacts) {
  */
 export function depthLines(god, depth) {
   const sheet = depthSheetAt(god, depth);
-  return [...sheet.stats.map((l) => `${l.text} ${l.name}`), ...sheet.abilities.map((a) => `${a.name}: ${a.text}`)];
+  return [...sheet.stats.map((l) => `${l.text} ${l.name}`), ...sheet.abilities.map((a) => `${a.name}: ${a.summary}`)];
 }

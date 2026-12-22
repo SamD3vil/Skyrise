@@ -5,7 +5,6 @@ import { UPGRADES, stackLimit } from '../data/upgrades.js';
 import { STATS } from '../data/stats.js';
 import { DIALOGUES } from '../data/dialogue.js';
 import { MILESTONES } from '../data/devotion.js';
-import { MAX_PACT_DEPTH } from '../data/pacts.js';
 import { describeStat } from '../core/modifiers.js';
 import { xpToNext } from '../core/xp.js';
 import { shimmerOdds } from '../core/shimmers.js';
@@ -332,9 +331,9 @@ export function createApp(root, ref, hooks) {
     build();
   }
 
-  /** A pact portrait jumps to the Gods tab with that god selected. UI only: no game state, no pause. @param {string} id */
+  /** A pact portrait jumps to the Gods tab's Pact sub-tab with that god selected. UI only: no game state, no pause. @param {string} id */
   function openGod(id) {
-    godsTab.select(id);
+    godsTab.select(id, 'pact');
     activeTab = 'gods';
     render();
   }
@@ -358,7 +357,7 @@ export function createApp(root, ref, hooks) {
           const g = godOf(id);
           slot.append(portrait(g, 'fill'));
           slot.insertAdjacentHTML('beforeend', `<div class="slot-info"><span class="slot-name" style="color:${g.accent}">${g.name}</span>${pips(run.depths[id] ?? 1)}</div>`);
-          attachTooltip(slot, () => `<div class="tip-title" style="color:${g.accent}">${g.name}</div><div class="tip-sub">${g.domain} · depth ${game.pactDepth(ref.state, id)} of ${MAX_PACT_DEPTH}</div>${game.depthLines(g, game.pactDepth(ref.state, id)).map((l) => `<div>${l}</div>`).join('')}`);
+          attachTooltip(slot, () => `<div class="tip-title" style="color:${g.accent}">${g.name}</div><div class="tip-sub">Depth ${game.pactDepth(ref.state, id)}</div>`);
           // The portrait itself opens that god on the Gods tab.
           slot.classList.add('clickable');
           slot.setAttribute('role', 'button');

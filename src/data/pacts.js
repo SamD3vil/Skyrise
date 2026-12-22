@@ -28,7 +28,8 @@ export const capacityReq = () => ({ type: 'capacity' });
  * Depth 1 is the baseline: no stat line on the god's own exclusive resource, only an ability or an effect
  * reaching outside it (Bone, XP, offers, the timer). Own-resource stat lines start at depth 2.
  * @typedef {{ stat: string, kind: 'add' | 'mult', value: number }} StatLine
- * @typedef {{ id: string, name: string, text: string, params?: Record<string, number> }} AbilityDef
+ * `text` is the full description (Gods tab). `summary` is the one-line version for pick cards and tooltips.
+ * @typedef {{ id: string, name: string, text: string, summary: string, params?: Record<string, number> }} AbilityDef
  * @typedef {{ stats: StatLine[], abilities: AbilityDef[], requires?: Requirement[] }} DepthDef
  */
 /** A stat line adding `value`. @param {string} stat @param {number} value @returns {StatLine} */
