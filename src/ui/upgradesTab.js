@@ -34,12 +34,14 @@ export function createUpgradesTab(root, ref) {
     }).sort((a, b) => rarityIndex(b.u.rarity) - rarityIndex(a.u.rarity) || a.u.name.localeCompare(b.u.name) || a.grade - b.grade);
     q('mine').replaceChildren(...(mine.length ? mine.map(({ u, n, grade }) => upgradeCard(u, { stack: `Owned ×${n}`, grade })) : [Object.assign(document.createElement('div'), { className: 'muted', textContent: 'None yet.' })]));
     q('count').textContent = `Discovered ${real.filter((u) => seen.has(u.id)).length} / ${real.length}`;
-    q('groups').replaceChildren(...GODS.map((g) => {
+    // A god with nothing discovered yet gets no section.
+    q('groups').replaceChildren(...GODS.flatMap((g) => {
       const list = real.filter((u) => u.god === g.id).sort((a, b) => rarityIndex(a.rarity) - rarityIndex(b.rarity) || a.name.localeCompare(b.name));
       const known = game.isGodUnlocked(s, g.id) || list.some((u) => seen.has(u.id));
+      if (!known) return [];
       const sec = document.createElement('section');
       sec.className = 'panel';
-      sec.innerHTML = `<h2 style="color:${known ? g.accent : 'var(--muted)'}">${known ? g.name : '???'}</h2><div class="upg-grid"></div>`;
+      sec.innerHTML = `<h2 style="color:${g.accent}">${g.name}</h2><div class="upg-grid"></div>`;
       const grid = /** @type {HTMLElement} */ (sec.querySelector('.upg-grid'));
       for (const u of list) {
         if (seen.has(u.id)) {
@@ -53,7 +55,7 @@ export function createUpgradesTab(root, ref) {
           grid.append(hidden);
         }
       }
-      return sec;
+      return [sec];
     }));
   }
   return { render };
