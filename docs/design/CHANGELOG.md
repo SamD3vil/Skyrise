@@ -47,3 +47,15 @@ History only. Do not read this to learn the current design; the topic files hold
 - *2026-12-20*: Aoqaa depth bonuses proposed: Foresight, Fourth Omen, Hold the Hour, plus Whisper and timer stat lines; the timer-only stand-in is dropped (§3).
 - *2026-12-20*: Aoqaa depth 1 is now Glimpse the Future (pay Whispers, cost grows x1.5 per use, no cap, to see the next offer and take a card early) instead of a free preview (§3).
 - *2026-12-20*: Vyzemir depth bonuses proposed: Hoard (held Bone boosts Bone per click), Haggle (cheaper Diggers), Tithe (interest on held Bone) plus Bone and Digger stat lines. All four gods now have proposals (§3).
+- *2026-12-22*: Pacts rework built and merged. Docs now match the code: all four gods' depth bonuses are built (Sekmeth swapped Reroll to depth 1 and Pity to depth 2, Pity at 3 misses), Glimpse became a paused screen with an optional take, Rank 4 "Gather 300" is built, pact abilities have one-line summaries, portraits open the Pact sub-tab, tabs pulse when they first appear (§3, §4, §2c, §2g).
+- *2026-12-22*: Sekmeth depth 2: Jackpot (1% Super Crit, ×10 a crit) proposed to replace Pity; Reroll at depth 1 confirmed (§3).
+- *2026-12-22*: Listeners roll independently with no cap (not built). Glimpse splits into seeing (Whispers, unchanged formula) and taking (doom-timer seconds, which also reduce Souls) (§3, not built).
+- *2026-12-22*: Garrak: Overstoke priced at 8 s of Ember income (floor 25), Burn Bone converts held Bone at 2:1 (both decided, not built) (§3).
+- *2026-12-22*: God labels redone: made-up qualifiers replaced by one role tag (Economy: Vyzemir, Garrak; Support: Sekmeth; Utility: Aoqaa). Complexity: Sekmeth Moderate, Garrak Low. Role principle: Economy gods lead solo, Support and Utility gods are the second pact (§3).
+- *2026-12-22*: Deepen offered on the god-offer screen when available, with no requirements text (decided, not built). Deepening's resource cost is under review (§3).
+- *2026-12-22*: Deepening no longer costs the favored resource (decided, not built): the level requirement already gates depth early (§3).
+- *2026-12-22*: Overstoke price corrected from 8 s to 4 s of base Ember income: at 8 s it would never beat the free Stoke cycle at depth 2 (§3).
+- *2026-12-23*: Pacing targets describe an engine-aware player and are read as a floor; Economy gods sit above them, Garrak is held near Vyzemir (about 17 level-ups at 5 min), and no further tuning until more content exists (§2e). Pair scenarios and a best-card player were added to the sim.
+- *2026-12-23*: Burn Bone's Ember gives no XP (a conversion, as intended). Wildfire also multiplies Brazier output during a burst (×1.5, placeholder) (§3, not built). Tithe cap shelved.
+- *2026-12-23*: Rank 4 milestone redesign proposed: use the god's own ability in one run (Sekmeth Reroll 5, Garrak Overstoke 10, Aoqaa Glimpse 3, Vyzemir max Hoard) instead of gathering a resource (§4).
+- *2026-12-23*: "Upgrades" and "cards" are renamed "boons" everywhere in the docs (the Upgrades tab becomes Boons). "Upgrade" now means only Souls and meta upgrades (§2g, §4).

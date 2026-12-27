@@ -27,8 +27,18 @@
 - Be offered or take one of this god's **Godly** (or rarer) upgrades
 - Gather a lot of that god's favored resource in a single run
 - Complete 3 / 10 runs with this god
-- ✅ **Rank rule (2026-12-20):** every milestone carries the rank it unlocks. A god is at rank R when all milestones up to R are earned (rank 1 is the baseline). Built so far: First pact (1), Complete 3 runs (2), Depth 2 reached (3). "Complete a run" was dropped, so rank 2 needs 3 finished runs. Ranks 4 to 10 have no milestone yet, so **depth 3 (needs rank 4) cannot be bought until more milestones are designed.** ❓
-- 🟡 **Rank 4 milestone (2026-12-20, to unblock depth 3):** "Gather 300 of this god's favored resource in a single run". 300 is a placeholder (depth 2 costs 100 and depth 3 costs 400, so 300 means gathering without spending much); tune it against `npm run sim` and playtests. Ranks 5 to 10 can wait.
+- ✅ **Rank rule (2026-12-20):** every milestone carries the rank it unlocks. A god is at rank R when all milestones up to R are earned (rank 1 is the baseline). Built so far: First pact (1), Complete 3 runs (2), Depth 2 reached (3), Gather 300 (4). "Complete a run" was dropped, so rank 2 needs 3 finished runs. Ranks 5 to 10 have no milestone yet. ❓
+- 🟡 **Rank 4 milestone, replacement proposed (2026-12-23, not built):** gathering a resource is not a natural follow-up to rank 3 ("Depth 2 reached"), so rank 4 becomes **use your kit**, one milestone per god, in a single run with that god's pact:
+
+| God | Rank 4 milestone | Why |
+|---|---|---|
+| Sekmeth | Reroll 5 times in one run | Reroll is his depth 1 ability and is kept; Jackpot at depth 2 is passive |
+| Garrak Ogul | Overstoke 10 times in one run | A depth 2 action, so it follows rank 3 directly |
+| Aoqaa | Glimpse 3 times in one run | Five Glimpses cost 68 Whispers, which a short run cannot reach; three cost 25 |
+| Vyzemir | Reach Hoard's maximum bonus in one run | Hoard is passive; at depth 2 the max is +40%, 1,000 Bone held |
+
+  The counts are placeholders. The milestone needs the pact (the ability exists only with it). The counts live in the run's ability state, reset each run. Reroll and Glimpse carry a price, which keeps the count from being free; Overstoke is cheap, so 10 may be too easy. The "Gather 300" milestone below is only a stopgap that unblocks depth 3: do not tune it.
+- ✅ (stopgap) **Rank 4 milestone, built 2026-12-22 (unblocks depth 3):** "Gather 300 of this god's favored resource in a single run". "Gathered" is every gain of that resource in the run (clicks, gambles, Ember, Whispers, Diggers), never reduced by spending. It needs **no pact** with the god and is checked at the moment of the gain, not at run end. 🟡 300 is a placeholder and one number for every god, but the resources come at very different rates (Bone is easy, 300 caught Whispers is hard), so it may need to differ per god. Tune with `npm run sim` and playtests. Ranks 5 to 10 can wait.
 - ✅ Devotions work as a **Devotion Rank** that unlocks things automatically (see §3), not as a currency you spend. 🟡 10 ranks per god needs about 9 milestones per god, so the list above must grow from its current 4–6.
 
 #### First meta upgrade: The Pantheon (✅)

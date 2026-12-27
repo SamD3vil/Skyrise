@@ -20,7 +20,7 @@
 Full details live in `docs/art/` (`ART_DIRECTION.md`, `PORTRAIT_SPECS.md`, and one brief per god in `docs/art/gods/`).
 
 - ✅ **Style:** painterly, Hades-like, bold ink outlines, on a dark UI. Portraits are made with an **AI image generator**.
-- ✅ **God accent colors** (used on upgrade tags, the dialogue speaker name, and portrait lighting):
+- ✅ **God accent colors** (used on boon tags, the dialogue speaker name, and portrait lighting):
 
 | God | Accent |
 |---|---|
@@ -29,7 +29,7 @@ Full details live in `docs/art/` (`ART_DIRECTION.md`, `PORTRAIT_SPECS.md`, and o
 | Garrak Ogul | `#e8782c` |
 | Aoqaa | `#5b6fd6` (close to Mythic violet, so watch for confusion) |
 
-- ✅ **Rarity vs. god color:** rarity owns card borders and glow. A god's accent appears only on its tag, its speaker name and its portrait lighting.
+- ✅ **Rarity vs. god color:** rarity owns boon borders and glow. A god's accent appears only on its tag, its speaker name and its portrait lighting.
 - ✅ **Portrait spec:** 1024×1536 transparent WebP. Icon 128×128 (plus a 256×256 `@2x`).
 - ✅ **Paths:** `public/art/gods/<id>/portrait-<expression>.webp` and `icon.webp`. Fallback order: webp → svg → text. A missing expression falls back to `neutral`.
 - ✅ **Expressions:** `neutral`, `pleased`, `angry`, plus **two signature expressions per god**.

@@ -30,7 +30,7 @@
 
 - No enemies, so no enemy design, health bars, or combat balance. The scope stays small and the game stays about gods.
 - It matches the settled design: resources drive XP, and "big number" checks decide boss fights.
-- Early on the player gathers by hand. Upgrades add automation (auto-gatherers) and active bursts (timed or charged actions), so engagement shifts from tapping to decisions.
+- Early on the player gathers by hand. Boons add automation (auto-gatherers) and active bursts (timed or charged actions), so engagement shifts from tapping to decisions.
 - Gods flavor the gathering. Greed multiplies and hoards, Omens reveals, Wrath burns resources for burst gains, and Luck gambles and bends odds.
 - Dark theming comes from the resources themselves (offerings, relics, souls).
 
@@ -43,7 +43,7 @@ Suggested structure:
 | Layer | Reset trigger | Resets | Keeps / grants |
 |---|---|---|---|
 | **0: In-run** | Constant | | Neutral resources, XP, levels, upgrade picks |
-| **1: Death / apocalypse** | End of a run (already decided) | Resources, level, in-run upgrades, pacts | Meta currency, permanent upgrades, god devotion |
+| **1: Death / apocalypse** | End of a run (already decided) | Resources, level, in-run boons, pacts | Meta currency, permanent upgrades, god devotion |
 | **2: Deeper layer** (🔮) | A major milestone, e.g. slaying a god or a full "age" | Layer 1 meta progress (partially) | A new, stronger currency and a new upgrade tree |
 
 - The run reset is **layer 1**, so it already fits the structure.

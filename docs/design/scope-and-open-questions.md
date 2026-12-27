@@ -29,7 +29,7 @@ Resolved: meta currencies (Souls, Devotions), Souls formula, run = cycle, deicid
 
 Accepted as starting values (all to be tuned in play): XP curve (§2e), rarity colors and weights (§4), Devotion milestones (§4).
 
-Also resolved: resource availability, free roguelike-style pacts, placeholder resource numbers, The Pantheon (opens all three remaining gods at once), run 1 (Sekmeth only), World Ender not in v1, god complexity labels, what ends a run (timer, or an early-end button), every resource is spendable on automation, upgrades show their god, the first meta upgrade (The Pantheon), World Ender UI (shrinking bar) and demand (resources, deicide-style).
+Also resolved: resource availability, free roguelike-style pacts, placeholder resource numbers, The Pantheon (opens all three remaining gods at once), run 1 (Sekmeth only), World Ender not in v1, god complexity labels, what ends a run (timer, or an early-end button), every resource is spendable on automation, boons show their god, the first meta upgrade (The Pantheon), World Ender UI (shrinking bar) and demand (resources, deicide-style).
 
 1. **Pact offers** (§3): how offers are drawn as the roster grows.
 2. **Deicide rules** (v2): how many gods must be slain, all or N such as 10 (see §3).

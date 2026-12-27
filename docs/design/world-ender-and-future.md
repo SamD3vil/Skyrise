@@ -14,7 +14,7 @@
 - ✅ **In v1 it just ends the run** when the doom timer hits zero ("it kills us"). There is no victory condition yet.
 - ✅ **Post-v1:** the "big number" it demands is **resources**, as part of the **deicide mechanics**. **It cannot be defeated until all the gods have been slain in the current run** (see §3).
 
-✅ v1 roster: **4 pact gods (Greed, Omens, Wrath, Luck) plus the apocalypse entity.** With 2 pacts per run, there are 6 possible pairings. Target is about 40 god-themed upgrades in total (roughly 10 per god).
+✅ v1 roster: **4 pact gods (Greed, Omens, Wrath, Luck) plus the apocalypse entity.** With 2 pacts per run, there are 6 possible pairings. Target is about 40 god-themed boons in total (roughly 10 per god).
 
 ### Slaying gods (deicide): ✅ **not part of v1**
 Killing a god should be impossible in the early game, so the whole mechanic is post-v1. The design below is kept for later.
