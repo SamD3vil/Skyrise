@@ -9,8 +9,8 @@ import { upgradeCard } from './upgradeCard.js';
 
 /** @param {HTMLElement} root @param {{ state: import('../core/state.js').GameState }} ref */
 export function createUpgradesTab(root, ref) {
-  root.innerHTML = `<section class="panel"><div class="row"><h2>Upgrades</h2><span class="hint" data-el="count"></span></div><div class="hint">Everything you have been offered, across runs. The rest stays hidden until it turns up.</div></section>
-    <section class="panel"><h2>Your upgrades this run</h2><div class="upg-grid" data-el="mine"></div></section><div data-el="groups"></div>`;
+  root.innerHTML = `<section class="panel"><div class="row"><h2>Boons</h2><span class="hint" data-el="count"></span></div><div class="hint">Everything you have been offered, across runs. The rest stays hidden until it turns up.</div></section>
+    <section class="panel"><h2>Your boons this run</h2><div class="upg-grid" data-el="mine"></div></section><div data-el="groups"></div>`;
   const q = (/** @type {string} */ n) => /** @type {HTMLElement} */ (root.querySelector(`[data-el="${n}"]`));
   let shownKey = '';
   /** Grade each codex card was last viewed at (a viewer, not a record), kept across re-renders. @type {Map<string, number>} */

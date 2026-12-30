@@ -58,7 +58,7 @@ export function godGeneralHtml(g, s) {
         <div><span class="muted">Complexity</span> ${complexityHtml(g)}</div>
         <div><span class="muted">This run</span> ${depth ? `Pact depth ${depth} of ${MAX_PACT_DEPTH}` : 'No pact'} · Devotion Rank ${game.devotionRank(s, g.id)} of ${MAX_DEVOTION_RANK}</div>
       </div></div>
-    <div class="taken"><h3>Upgrades taken this run</h3><ul class="plain small">${list}</ul></div></div>`;
+    <div class="taken"><h3>Boons taken this run</h3><ul class="plain small">${list}</ul></div></div>`;
 }
 
 /**

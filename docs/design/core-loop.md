@@ -7,8 +7,8 @@
 
 1. Start a run (a "cycle"). The doom timer begins.
 2. Gather neutral resources. This is active play, not fully idle.
-3. Resources → XP → **level up** → pick **1 of 3 upgrades** (with rarities).
-4. Make **pacts** with gods (offered roguelike-style: 3 choices at the start, 3 more at level 5). Pacts determine which god-themed upgrades appear in your offers.
+3. Resources → XP → **level up** → pick **1 of 3 boons** (with rarities).
+4. Make **pacts** with gods (offered roguelike-style: 3 choices at the start, 3 more at level 5). Pacts determine which god-themed boons appear in your offers.
 5. The doom timer hits zero (or you end the run early) → earn Souls → spend them on permanent upgrades in the hub.
 6. Restart stronger. Repeat. (Post-v1: until you can slay all the gods and defeat the World Ender in time.)
 
@@ -42,7 +42,7 @@ Suggested structure:
 
 | Layer | Reset trigger | Resets | Keeps / grants |
 |---|---|---|---|
-| **0: In-run** | Constant | | Neutral resources, XP, levels, upgrade picks |
+| **0: In-run** | Constant | | Neutral resources, XP, levels, boon picks |
 | **1: Death / apocalypse** | End of a run (already decided) | Resources, level, in-run boons, pacts | Meta currency, permanent upgrades, god devotion |
 | **2: Deeper layer** (🔮) | A major milestone, e.g. slaying a god or a full "age" | Layer 1 meta progress (partially) | A new, stronger currency and a new upgrade tree |
 

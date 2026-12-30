@@ -8,7 +8,7 @@
 //    until the first Digger is bought, so the Digger stays affordable). Only with Sekmeth's pact (Shimmers).
 //  - Buys Diggers whenever affordable, up to DIGGERS (default 1; --diggers=N), once the
 //    Congregation is unlocked. Costs go through game.buyFollower, so Haggle counts. No rites, no Auto-gamblers.
-//  - Reads every dialogue instantly and always takes the FIRST upgrade card (see Reroll below).
+//  - Reads every dialogue instantly and always takes the FIRST boon card (see Reroll below).
 //  - Run 1: 5 minutes, Sekmeth's pact (as in the tutorial). Run "10 min": run number 2, timer
 //    forced to 600 s (The Pantheon is not built), Sekmeth then Vyzemir pacts (first offered wins,
 //    otherwise the first card), all rarities allowed.
@@ -225,7 +225,7 @@ const SCENARIOS = [
 /** §2e pacing targets by run length in minutes (level-ups). */
 const LENGTH_TARGETS = { 5: '6-8', 15: '15-18', 30: '25-30' };
 
-console.log(`Player model: ${CLICKS_PER_SECOND} Bone clicks/s, ${GAMBLES_PER_SECOND} gamble/s when Bone allows, ${DIGGERS} Digger(s)${FOLLOWERS ? ', Auto-gamblers + Listeners' : ''}, first upgrade card, instant dialogue, depth abilities used${DEEPEN ? ', pacts deepened for free at L5 / L10' : ''}${ABLATE.size ? `, ablated: ${[...ABLATE].join(', ')}` : ''}.`);
+console.log(`Player model: ${CLICKS_PER_SECOND} Bone clicks/s, ${GAMBLES_PER_SECOND} gamble/s when Bone allows, ${DIGGERS} Digger(s)${FOLLOWERS ? ', Auto-gamblers + Listeners' : ''}, first boon card, instant dialogue, depth abilities used${DEEPEN ? ', pacts deepened for free at L5 / L10' : ''}${ABLATE.size ? `, ablated: ${[...ABLATE].join(', ')}` : ''}.`);
 console.log(`XP curve: xpToNext(L) = round(${XP_CURVE.base} × ${XP_CURVE.growth}^(L-1)); cumulative XP to reach level 5: ${[1, 2, 3, 4].reduce((a, l) => a + xpToNext(l), 0)}, level 10: ${[1, 2, 3, 4, 5, 6, 7, 8, 9].reduce((a, l) => a + xpToNext(l), 0)}\n`);
 
 if (args.legacy !== '0') {
@@ -241,7 +241,7 @@ if (args.legacy !== '0') {
     console.log(`level-ups per seed: ${totals.join(', ')} | min ${Math.min(...totals)}, max ${Math.max(...totals)}, mean ${mean(totals).toFixed(1)}`);
     console.log(`first level-up at: ${firstTimes.map((t) => t.toFixed(1) + ' s').join(', ')}`);
     console.log(`final level per seed: ${finalLevels.join(', ')}`);
-    console.log(`run length per seed (timer extensions from upgrades): ${results.map((r) => stamp(r.final.run.tick)).join(', ')}\n`);
+    console.log(`run length per seed (timer extensions from boons): ${results.map((r) => stamp(r.final.run.tick)).join(', ')}\n`);
     console.log(`gaps between level-ups, seed ${SEEDS[0]}: ${first.levels.map((l, i) => ((l.tick - (first.levels[i - 1]?.tick ?? 0)) / TICK_RATE).toFixed(0)).join(' ')} s\n`);
   }
 }

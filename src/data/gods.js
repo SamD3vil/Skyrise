@@ -20,16 +20,16 @@ export const godTitle = (g) => `${g.sex === 'female' ? 'Goddess' : 'God'} of ${g
 const hoard = (cap) => ({ id: 'hoard', name: 'Hoard', text: `+1% Bone per click for every 25 Bone you hold, up to +${Math.round(cap * 100)}%.`, summary: `Bone held increase Bone per click`, params: { per: 25, step: 0.01, cap } });
 
 /** Sekmeth's Reroll: once per level-up, reroll the offered cards; `fail` of rerolls offer nothing and lose the pick. @param {string} name @param {number} fail @param {string} summary @returns {import('./pacts.js').AbilityDef} */
-const reroll = (name, fail, summary) => ({ id: 'reroll', name, text: `Once per level-up, reroll the offered cards. ${Math.round(fail * 100)}% of rerolls fail and offer nothing, so you lose that pick.`, summary, params: { failChance: fail } });
+const reroll = (name, fail, summary) => ({ id: 'reroll', name, text: `Once per level-up, reroll the offered boons. ${Math.round(fail * 100)}% of rerolls fail and offer nothing, so you lose that pick.`, summary, params: { failChance: fail } });
 
 /** Garrak's Overstoke: Stoke while it is cooling down by paying Ember; the cooldown restarts. @type {import('./pacts.js').AbilityDef} */
 const overstoke = { id: 'overstoke', name: 'Overstoke', text: 'You may Stoke while it is cooling down, by paying 25 Ember. The cooldown then restarts.', summary: 'Can Stoke while cooling down', params: { cost: 25 } };
 
 /** Aoqaa's Glimpse the Future: pay Whispers to roll and lock the next level-up's offer and take one card now. The cost is `cost` × `growth` per Glimpse already used this run. @type {import('./pacts.js').AbilityDef} */
-const glimpse = { id: 'glimpse', name: 'Glimpse the Future', text: 'Pay Whispers to see the next level-up\'s offer and take one of its cards now. That card leaves the offer. The cost starts at 5 Whispers and grows ×1.5 with every Glimpse this run.', summary: 'Take an upgrade from the next level', params: { cost: 5, growth: 1.5 } };
+const glimpse = { id: 'glimpse', name: 'Glimpse the Future', text: 'Pay Whispers to see the next level-up\'s offer and take one of its boons now. That boon leaves the offer. The cost starts at 5 Whispers and grows ×1.5 with every Glimpse this run.', summary: 'Take a boon from the next level', params: { cost: 5, growth: 1.5 } };
 
 /** Aoqaa's Fourth Omen: level-up offers have 4 cards. @type {import('./pacts.js').AbilityDef} */
-const fourthOmen = { id: 'fourthOmen', name: 'Fourth Omen', text: 'Level-up offers have 4 cards instead of 3.', summary: 'Level-up offers have 4 cards', params: { cards: 4 } };
+const fourthOmen = { id: 'fourthOmen', name: 'Fourth Omen', text: 'Level-up offers have 4 boons instead of 3.', summary: 'Level-up offers have 4 boons', params: { cards: 4 } };
 
 /** Aoqaa's Hold the Hour: pay Whispers to freeze the doom timer; a cooldown and a per-run limit. @type {import('./pacts.js').AbilityDef} */
 const holdHour = { id: 'holdHour', name: 'Hold the Hour', text: 'Spend 10 Whispers to freeze the doom timer for 15 s (60 s cooldown, at most 3 per run).', summary: 'Freeze the doom timer', params: { cost: 10, seconds: 15, cooldown: 60, max: 3 } };
@@ -42,9 +42,9 @@ export const GODS = [
   {
     id: 'sekmeth', name: 'Sekmeth', sex: 'female', domain: 'Luck', species: 'Trickster snake', complexity: 'Low', qualifiers: ['Gambler', 'Variance', 'Support'], favoredResource: 'shimmers', accent: '#4fbf86', flavor: 'A grin in the dark that always knows the odds, and never quite tells you.',
     depths: [
-      { stats: [], abilities: [reroll('Reroll', 0.3, 'Chance to reroll upgrades on level up')] },
+      { stats: [], abilities: [reroll('Reroll', 0.3, 'Chance to reroll boons on level up')] },
       { stats: [addLine('shimmerHit', 0.1), addLine('shimmerCrit', 0.05), addLine('shimmerRefund', 0.2)], abilities: [{ id: 'pity', name: 'Pity', text: 'After 3 misses in a row, the next gamble is a guaranteed hit.', summary: 'Guaranteed hit after 3 misses in a row', params: { misses: 3 } }], requires: [costReq(100), devotionReq(2), levelReq(5), capacityReq()] },
-      { stats: [addLine('shimmerHit', 0.2), addLine('shimmerCrit', 0.05), addLine('shimmerCritAmount', 2), addLine('shimmerRefund', 0.3), multLine('rarityWeight', 1.5)], abilities: [reroll('Steadier Reroll', 0.15, 'Reroll upgrades on level up, failing less often')], requires: [costReq(400), devotionReq(4), levelReq(10), capacityReq()] },
+      { stats: [addLine('shimmerHit', 0.2), addLine('shimmerCrit', 0.05), addLine('shimmerCritAmount', 2), addLine('shimmerRefund', 0.3), multLine('rarityWeight', 1.5)], abilities: [reroll('Steadier Reroll', 0.15, 'Reroll boons on level up, failing less often')], requires: [costReq(400), devotionReq(4), levelReq(10), capacityReq()] },
     ],
   },
   {

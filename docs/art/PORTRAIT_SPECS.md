@@ -6,7 +6,7 @@ Proposal for review. The build session loads from `public/art/` (served at `/art
 | Asset | Master size (AI/artist) | Shipped size | Ratio | Format |
 |---|---|---|---|---|
 | Dialogue portrait | 1536 x 2304 | **1024 x 1536** | 2:3 | WebP with alpha, quality ~85 |
-| Icon (upgrade card tag, god list chip) | 512 x 512 | **128 x 128** (also `icon@2x` 256 x 256) | 1:1 | WebP with alpha |
+| Icon (boon tag, god list chip) | 512 x 512 | **128 x 128** (also `icon@2x` 256 x 256) | 1:1 | WebP with alpha |
 | God list / pact screen card art (optional, later) | 1536 x 2304 | reuse the neutral portrait | 2:3 | n/a |
 
 - Portrait composition: head and upper body fill the frame; **eyes in the upper third**; leave about 8% empty margin on the sides so glow isn't clipped; the bottom edge may bleed (fade or crop) into the dialogue box.

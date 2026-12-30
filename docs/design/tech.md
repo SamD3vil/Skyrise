@@ -13,7 +13,7 @@
 | Game loop | **Fixed-timestep tick** (e.g. 10 ticks/s) with a delta accumulator, rendered via `requestAnimationFrame` | The doom timer is game time, so it must be driven by ticks, never `Date.now()`. It stays deterministic and testable. Cap the delta so tab throttling doesn't create giant jumps. |
 | Offline time | **None.** Game time only advances while the tab is open. | The game is active, not AFK, and this avoids exploits and a whole class of bugs. |
 | State | **One plain serializable state object**, separate from the UI | Makes saving trivial and keeps rendering a pure "draw the state" step. |
-| Content | **Data-driven**: gods, boons, rarities, resources and dialogue live in data files | Adding a boon becomes writing a data entry, not code. Roughly 40 upgrades are easier to balance as data. |
+| Content | **Data-driven**: gods, boons, rarities, resources and dialogue live in data files | Adding a boon becomes writing a data entry, not code. Roughly 40 boons are easier to balance as data. |
 | Effects | **Modifier pipeline**: stat = base × multipliers + bonuses, computed from the list of active modifiers (pacts, boons, meta) | Roguelike picks and permanent upgrades stack cleanly, and each source can be shown in tooltips. |
 | Numbers | **Plain `Number`** for v1, behind a small math helper | Doubles reach about 1e308, which is plenty for v1. The helper makes swapping in `break_infinity.js` easy if layer 2 needs it. |
 | RNG | **Seedable PRNG** (e.g. mulberry32) for boon offers and gambles | Reproducible bugs, and no reroll exploits through reloading. |

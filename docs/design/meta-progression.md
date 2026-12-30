@@ -24,7 +24,7 @@
 - First pact with this god
 - Deepen a pact with this god (first time, and to its maximum depth)
 - Complete a run with this god's pact
-- Be offered or take one of this god's **Godly** (or rarer) upgrades
+- Be offered or take one of this god's **Godly** (or rarer) boons
 - Gather a lot of that god's favored resource in a single run
 - Complete 3 / 10 runs with this god
 - ✅ **Rank rule (2026-12-20):** every milestone carries the rank it unlocks. A god is at rank R when all milestones up to R are earned (rank 1 is the baseline). Built so far: First pact (1), Complete 3 runs (2), Depth 2 reached (3), Gather 300 (4). "Complete a run" was dropped, so rank 2 needs 3 finished runs. Ranks 5 to 10 have no milestone yet. ❓

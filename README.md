@@ -12,8 +12,8 @@ npm test        # Vitest
 Press `` ` `` (or the Debug button) for the debug panel: speed ×, grant resources, skip to the end of the timer.
 
 ## Layout
-- `src/core/`: state, tick/game rules (`game.js`), fixed-timestep loop, modifier pipeline, seeded RNG (mulberry32), XP, Shimmers, upgrade offers, saves. No DOM.
-- `src/data/`: gods, resources, rarities, stats, upgrades. Content = data entries.
+- `src/core/`: state, tick/game rules (`game.js`), fixed-timestep loop, modifier pipeline, seeded RNG (mulberry32), XP, Shimmers, boon offers, saves. No DOM.
+- `src/data/`: gods, resources, rarities, stats, boons (`upgrades.js`). Content = data entries.
 - `src/ui/`: DOM rendering and the debug panel. `src/styles/`: CSS variables, dark theme.
 
 ## Docs

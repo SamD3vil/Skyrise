@@ -79,8 +79,8 @@ export function createApp(root, ref, hooks) {
     <div class="vn-box"><div class="vn-name" data-el="vnname"></div><div class="vn-text" data-el="vntext"></div><div class="vn-next">click to continue ▸</div></div>
   </div>
   <div class="overlay" data-el="pact"><div class="overlay-inner"><h2 data-el="pacttitle"></h2><div class="cards" data-el="pactcards"></div><button data-act="declinepact" data-el="declinepact">Decline</button></div></div>
-  <div class="overlay" data-el="glimpse"><div class="overlay-inner"><h2>Glimpse the Future: take a card now</h2><div class="muted">The card you take leaves the next level-up's offer.</div><div class="cards" data-el="glimpsecards"></div><button class="secondary" data-act="keepglimpse" data-el="keepglimpse">Keep for the level-up</button></div></div>
-  <div class="overlay" data-el="offer"><div class="overlay-inner"><h2>Level up: choose an upgrade</h2><div class="cards" data-el="cards"></div><button data-act="reroll" data-el="reroll" hidden></button></div></div>
+  <div class="overlay" data-el="glimpse"><div class="overlay-inner"><h2>Glimpse the Future: take a boon now</h2><div class="muted">The boon you take leaves the next level-up's offer.</div><div class="cards" data-el="glimpsecards"></div><button class="secondary" data-act="keepglimpse" data-el="keepglimpse">Keep for the level-up</button></div></div>
+  <div class="overlay" data-el="offer"><div class="overlay-inner"><h2>Level up: choose a boon</h2><div class="cards" data-el="cards"></div><button data-act="reroll" data-el="reroll" hidden></button></div></div>
   <div class="overlay" data-el="confirm"><div class="overlay-inner dialog-box"><h2>End this run?</h2><p data-el="confirmtext"></p><div class="row"><button data-act="cancelend">Keep playing</button><button data-act="confirmend">End run</button></div></div></div>
   <div class="overlay" data-el="over"><div class="overlay-inner dialog-box"><h2>The sky falls</h2><p data-el="overtext"></p><div class="muted" data-el="overdevotion"></div><button data-act="tohub">Continue</button></div></div>
   <div class="overlay hub-overlay" data-el="hub"></div>

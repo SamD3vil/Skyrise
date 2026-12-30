@@ -19,7 +19,7 @@ export function createDebugPanel(root, ref, runtime, hooks) {
   el.innerHTML = `<strong>Debug</strong>
     <div class="muted">Speed</div><div class="btns" data-speeds></div>
     <div class="muted">Grant +100</div><div class="btns" data-grants></div>
-    <div class="muted">Upgrade pick</div><div class="btns" data-offers></div>
+    <div class="muted">Boon pick</div><div class="btns" data-offers></div>
     <div class="muted">Manage Gods</div>
     <div class="btns"><button data-act="capacity">+1 Pact Capacity</button><button data-act="devotion">Max Devotion (all gods)</button></div>
     <div class="btns"><button data-act="skip">Skip to end of timer</button><button data-act="reset">Wipe save</button></div>`;
@@ -48,7 +48,7 @@ export function createDebugPanel(root, ref, runtime, hooks) {
     const b = document.createElement('button');
     b.textContent = r.name;
     b.style.color = r.color;
-    b.title = r.id === 'all' ? 'One card of each rarity' : `Offer ${r.name} cards`;
+    b.title = r.id === 'all' ? 'One boon of each rarity' : `Offer ${r.name} boons`;
     b.onclick = () => debugOffer(ref.state, r.id);
     offers.append(b);
   }

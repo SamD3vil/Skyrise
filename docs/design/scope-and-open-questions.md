@@ -9,8 +9,8 @@
 - 4 resources (Bone, Ember, Whispers, Shimmers), reset layer 1 only
 - Text-only god dialogue (see §7)
 - Meta currencies: Souls and Devotions
-- 5 upgrade rarities (Mortal to Cataclysmic)
-- About 60 god-themed upgrades with rarities (about 15 per god)
+- 5 boon rarities (Mortal to Cataclysmic)
+- About 60 god-themed boons with rarities (about 15 per god)
 - One global meta-upgrade tree plus simple per-god permanent unlocks
 - Active Pacts panel (portraits open the Gods tab), and pact deepening (3 depth levels)
 - A tutorial run that grows to longer runs
@@ -33,7 +33,7 @@ Also resolved: resource availability, free roguelike-style pacts, placeholder re
 
 1. **Pact offers** (§3): how offers are drawn as the roster grows.
 2. **Deicide rules** (v2): how many gods must be slain, all or N such as 10 (see §3).
-3. ~~Upgrade themes~~ (resolved by the 2026-12-18 upgrade rework, about 15 per god, see §4). Still open: the cards that need new mechanics.
+3. ~~Boon themes~~ (resolved by the 2026-12-18 boon rework, about 15 per god, see §4). Still open: the boons that need new mechanics.
 4. ~~God accent colors~~ (resolved, see §7b). Still open: **the gods' pronouns**.
 5. **Next meta upgrades** after The Pantheon.
 6. ~~Hub screen contents~~ (resolved for v1, see §4; hub conversations are 🔮 post-v1).

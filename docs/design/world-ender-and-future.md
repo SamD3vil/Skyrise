@@ -19,7 +19,7 @@
 ### Slaying gods (deicide): ✅ **not part of v1**
 Killing a god should be impossible in the early game, so the whole mechanic is post-v1. The design below is kept for later.
 - ✅ Slaying a god is a meaningful, costly choice.
-- ✅ **A slain god's upgrades are no longer offered.**
+- ✅ **A slain god's boons are no longer offered.**
 - ✅ **The World Ender can't be defeated until all the gods have been slain in your current run.** Deicide is therefore the gateway to the true ending.
 - ✅ **A slain god is gone only for that cycle** (run), not permanently.
 - 🔮 "All the gods" may be overkill. It could become "slay N gods" (e.g. 10). To be decided for v2.
