@@ -10,10 +10,10 @@
 export const TABS = [
   { id: 'resources', label: 'Resources' },
   { id: 'congregation', label: 'Congregation', visible: (s) => s.run.congregation }, // revealed by Sekmeth's intro in run 1
-  // Run 1 only: hidden until level 2. Later runs always show it.
-  { id: 'upgrades', label: 'Boons', visible: (s) => s.run.number > 1 || s.run.level >= 2 },
   // Run 1 only: hidden until Sekmeth's intro starts (introDone is set when it opens). Later runs always show it.
   { id: 'gods', label: 'Gods', visible: (s) => s.run.number > 1 || s.run.introDone },
+  // Run 1 only: hidden until level 2. Later runs always show it.
+  { id: 'upgrades', label: 'Boons', visible: (s) => s.run.number > 1 || s.run.level >= 2 },
 ];
 
 /** Tabs the player can see right now. @param {import('../core/state.js').GameState} s */

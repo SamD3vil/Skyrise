@@ -2,6 +2,7 @@
 
 > Decisions made in code where `docs/design/` has no answer, and why. **Grep by keyword; don't read whole.** Add an entry only for something a reader can't learn from the code itself (a rule, a rationale, a gap). Where-things-live notes belong in JSDoc, not here.
 > Status: **new** = not yet reviewed by the planning session (promote into `docs/design/` or overrule it, then delete the entry). **accepted** = the design owner is fine with it.
+> Build order and what is decided but not built: `docs/ROADMAP.md`.
 > Consolidated 2026-12-22: everything the pacts rework built (all four gods' depth abilities, Glimpse flow, Rank 4 milestone, resource unlocks, pact UI) moved into `gods-pacts.md`, `meta-progression.md`, `economy.md`, `congregation-ui.md` and `upgrades-rarities.md`. What is left is a stopgap and open points. The Listener rework below is chosen but not built.
 
 ## Stopgaps

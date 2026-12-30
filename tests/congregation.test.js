@@ -250,7 +250,7 @@ describe("Sekmeth's Digger intro (run 1)", () => {
   });
   it('pauses time, and ending it reveals the Congregation tab with a Digger', () => {
     const s = intro();
-    expect(visibleTabs(s).map((t) => t.id)).toEqual(['resources', 'upgrades', 'gods']);
+    expect(visibleTabs(s).map((t) => t.id)).toEqual(['resources', 'gods', 'upgrades']);
     ticks(s, T(DIGGER_INTRO_SECONDS));
     expect(s.run.dialogue?.id).toBe('sekmeth_digger');
     expect(isPaused(s)).toBe(true);
@@ -258,7 +258,7 @@ describe("Sekmeth's Digger intro (run 1)", () => {
     while (s.run.dialogue) advanceDialogue(s);
     expect(s.run.congregation).toBe(true);
     expect(s.run.revealed.digger).toBe(true);
-    expect(visibleTabs(s).map((t) => t.id)).toEqual(['resources', 'congregation', 'upgrades', 'gods']);
+    expect(visibleTabs(s).map((t) => t.id)).toEqual(['resources', 'congregation', 'gods', 'upgrades']);
     expect(s.run.lastPopupTick).toBe(s.run.tick);
   });
   it('does not repeat, and does not fire in later runs', () => {

@@ -15,7 +15,7 @@ describe('run 1 tab reveals', () => {
     s.run.introDone = true; // set by advanceFlow when the intro dialogue opens
     expect(ids(s)).toEqual(['resources', 'gods']);
     s.run.level = 2;
-    expect(ids(s)).toEqual(['resources', 'upgrades', 'gods']);
+    expect(ids(s)).toEqual(['resources', 'gods', 'upgrades']);
   });
   it('a level 1 run never shows Upgrades, even after the intro', () => {
     const s = createInitialState(1);
@@ -29,6 +29,6 @@ describe('later runs show every tab from the start', () => {
   it('run 2 at level 1 with no intro shows all tabs but Congregation (its own rule)', () => {
     const s = createInitialState(1);
     s.run = { ...s.run, number: 2, level: 1, introDone: true, congregation: false };
-    expect(ids(s)).toEqual(['resources', 'upgrades', 'gods']);
+    expect(ids(s)).toEqual(['resources', 'gods', 'upgrades']);
   });
 });
