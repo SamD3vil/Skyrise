@@ -9,13 +9,13 @@ import { MAX_DEVOTION_RANK } from '../data/devotion.js';
 import { UPGRADES } from '../data/upgrades.js';
 import { RARITIES } from '../data/rarities.js';
 import * as game from '../core/game.js';
-import { fmt, resName, setHtml, rarityIndex } from './shared.js';
+import { resName, setHtml, rarityIndex } from './shared.js';
 import { iconHtml } from './icons.js';
 
 /** @typedef {{ state: import('../core/state.js').GameState }} Ref */
 
 /** Checklist lines for the next depth's requirements: a tick or cross each. @param {ReturnType<typeof game.deepenStatus>} st */
-const checklistHtml = (st) => st.requirements.map((r) => `<li class="${r.ok ? 'ok' : 'no'}">${r.ok ? '✓' : '✗'} ${r.label}${r.type === 'resource' ? ` <span class="muted">(have ${fmt(r.have)})</span>` : r.type === 'level' ? ` <span class="muted">(now ${r.have})</span>` : r.type === 'devotion' ? ` <span class="muted">(now ${r.have})</span>` : ''}</li>`).join('');
+const checklistHtml = (st) => st.requirements.map((r) => `<li class="${r.ok ? 'ok' : 'no'}">${r.ok ? '✓' : '✗'} ${r.label}${r.type === 'level' ?` <span class="muted">(now ${r.have})</span>` : r.type === 'devotion' ? ` <span class="muted">(now ${r.have})</span>` : ''}</li>`).join('');
 
 /** Complexity as a number of filled segments, for the meter. */
 const COMPLEXITY_LEVEL = /** @type {Record<string, number>} */ ({ Low: 1, Moderate: 2, High: 3 });

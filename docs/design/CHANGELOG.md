@@ -57,5 +57,6 @@ History only. Do not read this to learn the current design; the topic files hold
 - *2026-12-22*: Overstoke price corrected from 8 s to 4 s of base Ember income: at 8 s it would never beat the free Stoke cycle at depth 2 (§3).
 - *2026-12-23*: Pacing targets describe an engine-aware player and are read as a floor; Economy gods sit above them, Garrak is held near Vyzemir (about 17 level-ups at 5 min), and no further tuning until more content exists (§2e). Pair scenarios and a best-card player were added to the sim.
 - *2026-12-23*: Burn Bone's Ember gives no XP (a conversion, as intended). Wildfire also multiplies Brazier output during a burst (×1.5, placeholder) (§3, not built). Tithe cap shelved.
+- *2026-12-30*: Built roadmap item 1: deepening costs no favored resource (requirements are Devotion Rank, level, 1 Pact Capacity), and the god-offer screen tags its Decline button "Deepen available" when a held god can deepen now (the Deepen button on the offer was dropped the same day).
 - *2026-12-23*: Rank 4 milestone redesign proposed: use the god's own ability in one run (Sekmeth Reroll 5, Garrak Overstoke 10, Aoqaa Glimpse 3, Vyzemir max Hoard) instead of gathering a resource (§4).
 - *2026-12-23*: "Upgrades" and "cards" are renamed "boons" everywhere in the docs (the Upgrades tab becomes Boons). "Upgrade" now means only Souls and meta upgrades (§2g, §4).

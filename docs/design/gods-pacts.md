@@ -12,11 +12,12 @@
 - ✅ **How many pacts you can hold is limited by Pact Capacity** (below), so you can't ally with everyone. The limit forces build decisions.
 - ✅ **Bond strength is earned through actions, not just spent on.** Examples: offerings, sacrifices, and acting in a god's domain.
 - 🟡 Passive "spend points to rank up" should not be the only way to build bonds.
-- ✅ **Making a pact is free** (no resource cost). **Deepening** a pact has no resource cost either, only requirements (see below; the cost was dropped 2026-12-22).
+- ✅ **Making a pact is free** (no resource cost). **Deepening** a pact has no resource cost either, only requirements (see below; the cost was dropped 2026-12-22, built 2026-12-30).
 - ✅ **Pact selection is a roguelike element:** **3 gods are offered at the start of the run, and again every 5 levels**, while Pact Capacity has room. You may pick one or decline (see Pact Capacity).
   - Run 1 skips this: Sekmeth is the only god and is given as part of the tutorial.
   - 🟡 With only 4 gods, later offers are effectively the gods you did not pick. Offers get more interesting as more gods are added.
   - ✅ All choice screens (pacts, level-up boons) **pause the game-time timer**, like dialogue.
+  - ✅ **Deepen hint (built 2026-12-30):** when a god offer opens and a held god can deepen now, the **Decline** button shows a "Deepen available" tag and accent border, so the player knows to deepen. Deepening itself happens on the Gods tab's Pact sub-tab after declining (no deepen button on the offer). It is not shown when nothing is met.
 - 🟡 **Input guard:** every choice or dialogue screen **ignores input for about 0.7 s after opening** (choices shown dimmed until active), so rapid clicking while gathering can't pick one by accident. Found in playtesting.
 
 ### Starting roster (simple, dark tone)
@@ -60,7 +61,7 @@ A meta-set cap on how much pact the player can hold in a run. It replaces the ol
 - ✅ Depth 1 is the free pact itself. It grants an **ability or an effect that reaches outside the god's own resource**, but no stat bonus on that resource (that is the baseline, see Sekmeth's depth bonuses). Depths 2 and 3 add the stat upgrades. Depths 2 and 3 are bought by **deepening**.
 - ✅ Bonuses go through the modifier pipeline, labeled by source (e.g. "Sekmeth, depth 2"). **Abilities are cumulative; a stat bonus is one line that upgrades in place with depth** (see Sekmeth's depth bonuses below).
 - ✅ **Pact tab layout:** an upper **list of the depth bonuses** (reached ones lit, locked ones dimmed), and **one Deepen button at the bottom** with a **requirements checklist** (a tick or cross per line). No buttons slotted into a timeline.
-- ✅ **Requirements are a list**, and the god's depth data owns it. Types: a **Devotion Rank**, a **run level**, and **1 Pact Capacity**. ✅ **No resource cost (decided 2026-12-22, not built):** its job was to gate depth early, and the level requirement already does that. The code still has a resource cost line for depth 2 (100) and depth 3 (400).
+- ✅ **Requirements are a list**, and the god's depth data owns it. Types: a **Devotion Rank**, a **run level**, and **1 Pact Capacity**. ✅ **No resource cost (decided 2026-12-22, built 2026-12-30):** its job was to gate depth early, and the level requirement already does that. The depth data has no resource line.
 - ✅ **Level requirement:** fixed per depth. It exists so a player can't start a run and deepen at once. It is not a pacing knob per god.
 - 🟡 **Placeholders:** depth 2 needs Devotion Rank 2 and level 5. Depth 3 needs Devotion Rank 4 and level 10.
 - Result: the tutorial run stays at depth 1. Run 2 has cap 1, so no deepening. From run 3 (once "+1 Pact Capacity" is bought) a player can deepen Sekmeth, who by then has Devotion Rank 2, once they reach level 5.

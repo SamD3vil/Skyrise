@@ -422,6 +422,9 @@ button:active:not(:disabled) { transform: scale(0.95); }
 .depth-bonuses { gap: 3px; }
 .deepen-card { display: grid; gap: 6px; justify-items: start; padding: 12px; border: 1px solid var(--accent); border-radius: 6px; }
 .deepen-head { font-weight: 600; }
+/* Decline button on a god offer while a held god can deepen: an accent border and a visible tag */
+.deepen-warn { border-color: var(--accent); }
+.deepen-warn::after { content: ' · Deepen available'; color: var(--accent); }
 .checklist { display: grid; gap: 2px; }
 .checklist li.ok { color: #6fbf73; }
 .checklist li.no { color: #c0574d; }

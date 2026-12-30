@@ -9,8 +9,8 @@
 Suggested order: 1, 2, 3 are small and unblock others; 4 to 6 are the god rework batches; 7 changes the save; 8 keeps the sim honest.
 
 ### 1. Deepening (`gods-pacts.md` §3, CHOICES "Deepening has no resource cost")
-- [ ] ✅ Remove the favored-resource cost from depths 2 and 3 (`src/data/gods.js`, `costReq`, the Pact sub-tab checklist, tests). Requirements become Devotion Rank, level, 1 Pact Capacity.
-- [ ] ✅ **Deepen row on the god-offer screen:** when a god offer opens and a pact can be deepened now, show a plain "Deepen [god]" choice under the god cards. No requirements text; hidden if anything is missing. Taking it closes the screen.
+- [x] ✅ Remove the favored-resource cost from depths 2 and 3 (`src/data/gods.js`, `costReq`, the Pact sub-tab checklist, tests). Requirements become Devotion Rank, level, 1 Pact Capacity.
+- [x] ✅ **Deepen hint on the god-offer screen:** when a god offer opens and a held god can deepen now, the Decline button shows a "Deepen available" tag (replaces the plain Deepen button, which was dropped 2026-12-30). Hidden if anything is missing.
 
 ### 2. Names and labels
 - [ ] ✅ **God labels:** one role tag per god (Vyzemir and Garrak Economy, Sekmeth Support, Aoqaa Utility) replaces `qualifiers`; complexity becomes Sekmeth Moderate, Garrak Low. Offer cards and the Gods tab follow (`gods-pacts.md`, last section).

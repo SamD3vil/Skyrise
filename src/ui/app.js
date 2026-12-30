@@ -413,7 +413,12 @@ export function createApp(root, ref, hooks) {
     el('pact').classList.toggle('open', !!offer);
     rebuild('pact', offer ? `${run.pactOffersMade}:${offer.join(',')}` : '', () => {
       el('pacttitle').textContent = 'Choose a pact';
-      el('declinepact').hidden = run.number === 1; // run 1: Sekmeth is given
+      const decline = el('declinepact');
+      decline.hidden = run.number === 1; // run 1: Sekmeth is given
+      // A held god that can deepen now: the Decline button says so (deepen later, from the Gods tab).
+      const deepen = offer ? game.deepenableGods(ref.state) : [];
+      decline.classList.toggle('deepen-warn', deepen.length > 0);
+      decline.title = deepen.length ? `Deepen available: ${deepen.map((id) => godOf(id).name).join(', ')}. Decline, then deepen from the Gods tab.` : '';
       el('pactcards').replaceChildren(...(offer ?? []).map((id) => {
         const g = godOf(id);
         const c = document.createElement('div');

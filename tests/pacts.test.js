@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createInitialState, createRun } from '../src/core/state.js';
 import { stat, activeModifiers, endRun, startNewRun, pickPact, isPaused, tick, gain } from '../src/core/game.js';
-import { deepenStatus, deepenPact, devotionRank, awardMilestones } from '../src/core/pacts.js';
+import { deepenStatus, deepenPact, deepenableGods, devotionRank, awardMilestones } from '../src/core/pacts.js';
 import { GODS } from '../src/data/gods.js';
 import { MILESTONES } from '../src/data/devotion.js';
 import { xpToNext } from '../src/core/xp.js';
@@ -19,8 +19,8 @@ function withPact(god = 'sekmeth') {
   return s;
 }
 const fullDevotion = (s, god) => { s.meta.devotion[god] = MILESTONES.map((m) => m.id); };
-/** Everything depth 2 needs: Devotion Rank 2, level 5, 100 of the favored resource. */
-const readyForDepth2 = (s, god = 'sekmeth', res = 'shimmers') => { s.meta.devotion[god] = ['first_pact', 'complete_3_runs']; s.run.level = 5; s.run.resources[res] = 100; };
+/** Everything depth 2 needs: Devotion Rank 2 and run level 5 (deepening costs no resource). */
+const readyForDepth2 = (s, god = 'sekmeth') => { s.meta.devotion[god] = ['first_pact', 'complete_3_runs']; s.run.level = 5; };
 
 describe('pact depth bonuses', () => {
   it('depth 1 is the baseline for the own resource: Sekmeth has no stat line, Vyzemir has real Bone bonuses', () => {
@@ -60,39 +60,38 @@ describe('pact depth bonuses', () => {
 });
 
 describe('deepening', () => {
-  it('costs the favored resource only, never XP, and needs the level', () => {
+  it('costs no resource and no XP, and needs the level', () => {
     const s = withPact();
     readyForDepth2(s);
     s.run.xp = 5;
+    s.run.resources.shimmers = 100;
     expect(deepenPact(s, 'sekmeth')).toBe(true);
     expect(s.run.depths.sekmeth).toBe(2);
-    expect(s.run.resources.shimmers).toBe(0);
+    expect(s.run.resources.shimmers).toBe(100);
     expect(s.run.xp).toBe(5);
     expect(deepenStatus(s, 'sekmeth').nextDepth).toBe(3);
   });
-  it('depth 2 checklist: resource, Devotion Rank, run level, each ticked on its own', () => {
+  it('depth 2 checklist: Devotion Rank, run level, capacity, each ticked on its own', () => {
     const s = withPact();
     let st = deepenStatus(s, 'sekmeth');
-    expect(st.requirements.map((r) => [r.type, r.ok])).toEqual([['resource', false], ['devotion', false], ['level', false], ['capacity', true]]);
-    expect(st.requirements.map((r) => r.label)).toEqual(['100 Shimmers', 'Devotion Rank 2', 'Level 5', '1 Pact Capacity']);
-    expect(st.reasons).toEqual(['100 Shimmers', 'Devotion Rank 2', 'Level 5']);
-    s.run.resources.shimmers = 100;
-    expect(deepenStatus(s, 'sekmeth').requirements.map((r) => r.ok)).toEqual([true, false, false, true]);
-    s.run.level = 5;
-    expect(deepenStatus(s, 'sekmeth').requirements.map((r) => r.ok)).toEqual([true, false, true, true]);
-    expect(deepenPact(s, 'sekmeth')).toBe(false);
+    expect(st.requirements.map((r) => [r.type, r.ok])).toEqual([['devotion', false], ['level', false], ['capacity', true]]);
+    expect(st.requirements.map((r) => r.label)).toEqual(['Devotion Rank 2', 'Level 5', '1 Pact Capacity']);
+    expect(st.reasons).toEqual(['Devotion Rank 2', 'Level 5']);
     s.meta.devotion.sekmeth = ['first_pact', 'complete_3_runs'];
+    expect(deepenStatus(s, 'sekmeth').requirements.map((r) => r.ok)).toEqual([true, false, true]);
+    s.run.level = 5;
+    expect(deepenStatus(s, 'sekmeth').requirements.map((r) => r.ok)).toEqual([true, true, true]);
     st = deepenStatus(s, 'sekmeth');
     expect(st.reasons).toEqual([]);
     expect(st.canDeepen).toBe(true);
   });
-  it('level is a hard gate: resource and Devotion Rank alone are not enough', () => {
+  it('level is a hard gate: Devotion Rank alone is not enough', () => {
     const s = withPact();
     readyForDepth2(s);
     s.run.level = 4;
     expect(deepenStatus(s, 'sekmeth').reasons).toEqual(['Level 5']);
     expect(deepenPact(s, 'sekmeth')).toBe(false);
-    expect(s.run.resources.shimmers).toBe(100);
+    expect(s.run.depths.sekmeth).toBe(1);
   });
   it('requirements are owned by the god depth data (a new one is checked too)', () => {
     const god = GODS.find((g) => g.id === 'sekmeth');
@@ -102,24 +101,34 @@ describe('deepening', () => {
     expect(deepenStatus(s, 'sekmeth').reasons).toEqual(['Level 2']);
     s.run.level = 2;
     expect(deepenPact(s, 'sekmeth')).toBe(true);
-    expect(s.run.resources.shimmers).toBe(0); // no resource line, nothing paid
     god.depths[1].requires = saved;
   });
-  it('depth 3 needs 400, Devotion Rank 4 and level 10; max depth and no pact give their own reason', () => {
+  it('depth 3 needs Devotion Rank 4, level 10 and capacity; max depth and no pact give their own reason', () => {
     const s = withPact();
     s.run.depths.sekmeth = 2;
-    expect(deepenStatus(s, 'sekmeth').requirements.map((r) => r.label)).toEqual(['400 Shimmers', 'Devotion Rank 4', 'Level 10', '1 Pact Capacity']);
+    expect(deepenStatus(s, 'sekmeth').requirements.map((r) => r.label)).toEqual(['Devotion Rank 4', 'Level 10', '1 Pact Capacity']);
     s.run.depths.sekmeth = 3;
     expect(deepenStatus(s, 'sekmeth').reasons).toEqual(['Max depth']);
     expect(deepenStatus(s, 'vyzemir').reasons).toEqual(['No pact with this god']);
   });
-  it('Garrak and Aoqaa can be deepened with Ember and Whispers', () => {
-    for (const [god, res] of [['garrak', 'ember'], ['aoqaa', 'whispers']]) {
+  it('Garrak and Aoqaa deepen on the same requirements, with no resource cost', () => {
+    for (const god of ['garrak', 'aoqaa']) {
       const s = withPact(god);
-      readyForDepth2(s, god, res);
+      readyForDepth2(s, god);
       expect(deepenPact(s, god)).toBe(true);
       expect(s.run.depths[god]).toBe(2);
     }
+  });
+});
+
+describe('deepenable gods (the Decline button hint on a god offer)', () => {
+  it('lists only held gods whose requirements are all met', () => {
+    const s = withPact();
+    expect(deepenableGods(s)).toEqual([]);
+    readyForDepth2(s);
+    expect(deepenableGods(s)).toEqual(['sekmeth']);
+    s.run.level = 4;
+    expect(deepenableGods(s)).toEqual([]);
   });
 });
 

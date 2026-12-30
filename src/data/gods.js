@@ -1,5 +1,5 @@
 // @ts-check
-import { costReq, devotionReq, levelReq, capacityReq, addLine, multLine } from './pacts.js';
+import { devotionReq, levelReq, capacityReq, addLine, multLine } from './pacts.js';
 /**
  * Accent colors: GAME_CONCEPT §7b. Used only for the god's tag, speaker name and portrait lighting
  * (rarity owns card borders and glow). Vyzemir's fallback if it clashes with Godly gold: #a8692f.
@@ -43,32 +43,32 @@ export const GODS = [
     id: 'sekmeth', name: 'Sekmeth', sex: 'female', domain: 'Luck', species: 'Trickster snake', complexity: 'Low', qualifiers: ['Gambler', 'Variance', 'Support'], favoredResource: 'shimmers', accent: '#4fbf86', flavor: 'A grin in the dark that always knows the odds, and never quite tells you.',
     depths: [
       { stats: [], abilities: [reroll('Reroll', 0.3, 'Chance to reroll boons on level up')] },
-      { stats: [addLine('shimmerHit', 0.1), addLine('shimmerCrit', 0.05), addLine('shimmerRefund', 0.2)], abilities: [{ id: 'pity', name: 'Pity', text: 'After 3 misses in a row, the next gamble is a guaranteed hit.', summary: 'Guaranteed hit after 3 misses in a row', params: { misses: 3 } }], requires: [costReq(100), devotionReq(2), levelReq(5), capacityReq()] },
-      { stats: [addLine('shimmerHit', 0.2), addLine('shimmerCrit', 0.05), addLine('shimmerCritAmount', 2), addLine('shimmerRefund', 0.3), multLine('rarityWeight', 1.5)], abilities: [reroll('Steadier Reroll', 0.15, 'Reroll boons on level up, failing less often')], requires: [costReq(400), devotionReq(4), levelReq(10), capacityReq()] },
+      { stats: [addLine('shimmerHit', 0.1), addLine('shimmerCrit', 0.05), addLine('shimmerRefund', 0.2)], abilities: [{ id: 'pity', name: 'Pity', text: 'After 3 misses in a row, the next gamble is a guaranteed hit.', summary: 'Guaranteed hit after 3 misses in a row', params: { misses: 3 } }], requires: [devotionReq(2), levelReq(5), capacityReq()] },
+      { stats: [addLine('shimmerHit', 0.2), addLine('shimmerCrit', 0.05), addLine('shimmerCritAmount', 2), addLine('shimmerRefund', 0.3), multLine('rarityWeight', 1.5)], abilities: [reroll('Steadier Reroll', 0.15, 'Reroll boons on level up, failing less often')], requires: [devotionReq(4), levelReq(10), capacityReq()] },
     ],
   },
   {
     id: 'vyzemir', name: 'Vyzemir', sex: 'male', domain: 'Greed', species: 'Dragon', complexity: 'Low', qualifiers: ['Economy', 'Snowball'], favoredResource: 'bone', accent: '#b98a3e', flavor: 'The dragon who hoards the world’s gold, and every promise made over it.',
     depths: [
       { stats: [multLine('boneClick', 1.5)], abilities: [hoard(0.25)] },
-      { stats: [multLine('boneClick', 2), multLine('diggerOutput', 1.5)], abilities: [hoard(0.4), { id: 'haggle', name: 'Haggle', text: 'Diggers cost 20% less.', summary: 'Diggers cost 20% less', params: { discount: 0.2 } }], requires: [costReq(100), devotionReq(2), levelReq(5), capacityReq()] },
-      { stats: [multLine('boneClick', 3), multLine('diggerOutput', 2)], abilities: [hoard(0.5), { id: 'tithe', name: 'Tithe', text: 'Gain 0.5% of your held Bone per second.', summary: 'Gain 0.5% of held Bone per second', params: { rate: 0.005 } }], requires: [costReq(400), devotionReq(4), levelReq(10), capacityReq()] },
+      { stats: [multLine('boneClick', 2), multLine('diggerOutput', 1.5)], abilities: [hoard(0.4), { id: 'haggle', name: 'Haggle', text: 'Diggers cost 20% less.', summary: 'Diggers cost 20% less', params: { discount: 0.2 } }], requires: [devotionReq(2), levelReq(5), capacityReq()] },
+      { stats: [multLine('boneClick', 3), multLine('diggerOutput', 2)], abilities: [hoard(0.5), { id: 'tithe', name: 'Tithe', text: 'Gain 0.5% of your held Bone per second.', summary: 'Gain 0.5% of held Bone per second', params: { rate: 0.005 } }], requires: [devotionReq(4), levelReq(10), capacityReq()] },
     ],
   },
   {
     id: 'garrak', name: 'Garrak Ogul', sex: 'male', domain: 'Wrath', species: 'Lava crocodile', complexity: 'Moderate', qualifiers: ['Burst', 'Risk/reward'], favoredResource: 'ember', accent: '#e8782c', flavor: 'A river of molten fury wearing the shape of a crocodile.',
     depths: [
       { stats: [], abilities: [{ id: 'burnBone', name: 'Burn Bone', text: 'A button that turns 10 Bone into 5 Ember at once.', summary: 'Turn 10 Bone into 5 Ember', params: { bone: 10, ember: 5 } }] },
-      { stats: [multLine('brazierOutput', 1.15), addLine('stokeMult', 1)], abilities: [overstoke], requires: [costReq(100), devotionReq(2), levelReq(5), capacityReq()] },
-      { stats: [multLine('brazierOutput', 1.3), addLine('stokeMult', 1), addLine('stokeSeconds', 3), addLine('emberRate', 0.5)], abilities: [{ id: 'wildfire', name: 'Wildfire', text: 'While a Stoke burst is on, Bone per second from Diggers is ×2.', summary: 'Diggers make ×2 Bone during Stoke bursts', params: { mult: 2 } }], requires: [costReq(400), devotionReq(4), levelReq(10), capacityReq()] },
+      { stats: [multLine('brazierOutput', 1.15), addLine('stokeMult', 1)], abilities: [overstoke], requires: [devotionReq(2), levelReq(5), capacityReq()] },
+      { stats: [multLine('brazierOutput', 1.3), addLine('stokeMult', 1), addLine('stokeSeconds', 3), addLine('emberRate', 0.5)], abilities: [{ id: 'wildfire', name: 'Wildfire', text: 'While a Stoke burst is on, Bone per second from Diggers is ×2.', summary: 'Diggers make ×2 Bone during Stoke bursts', params: { mult: 2 } }], requires: [devotionReq(4), levelReq(10), capacityReq()] },
     ],
   },
   {
     id: 'aoqaa', name: 'Aoqaa', sex: 'male', domain: 'Omens', species: 'Flying whale', complexity: 'High', qualifiers: ['Planning', 'Information', 'Control'], favoredResource: 'whispers', accent: '#5b6fd6', flavor: 'A great whale drifting between the stars, singing what has not yet happened.',
     depths: [
       { stats: [], abilities: [glimpse] },
-      { stats: [addLine('whisperGain', 1), addLine('whisperLifetime', 2), addLine('timerSeconds', 30)], abilities: [fourthOmen], requires: [costReq(100), devotionReq(2), levelReq(5), capacityReq()] },
-      { stats: [addLine('whisperGain', 2), addLine('whisperLifetime', 3), addLine('timerSeconds', 60), addLine('listenerChance', 0.1)], abilities: [holdHour], requires: [costReq(400), devotionReq(4), levelReq(10), capacityReq()] },
+      { stats: [addLine('whisperGain', 1), addLine('whisperLifetime', 2), addLine('timerSeconds', 30)], abilities: [fourthOmen], requires: [devotionReq(2), levelReq(5), capacityReq()] },
+      { stats: [addLine('whisperGain', 2), addLine('whisperLifetime', 3), addLine('timerSeconds', 60), addLine('listenerChance', 0.1)], abilities: [holdHour], requires: [devotionReq(4), levelReq(10), capacityReq()] },
     ],
   },
 ];

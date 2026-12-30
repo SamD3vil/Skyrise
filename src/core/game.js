@@ -30,7 +30,7 @@ export function followerCostMult(s, id) {
 
 /** Buy followers at their current cost (see congregation.buyFollower). @param {GameState} s @param {string} id @param {number | 'max'} qty */
 export const buyFollower = (s, id, qty) => buyFollowerAt(s, id, qty, followerCostMult(s, id));
-export { depthSheet, depthSheetAt, depthLines, deepenPact, deepenStatus, devotionRank, pactDepth, pactCapacity, pactCapacityUsed, freePactCapacity, BASE_PACT_CAPACITY } from './pacts.js';
+export { depthSheet, depthSheetAt, depthLines, deepenPact, deepenStatus, deepenableGods, devotionRank, pactDepth, pactCapacity, pactCapacityUsed, freePactCapacity, BASE_PACT_CAPACITY } from './pacts.js';
 export { buySoulNode, canBuySoulNode, soulNodeState } from './souls.js';
 import { RARITIES, TUTORIAL_RARITIES } from '../data/rarities.js';
 import { UNALIGNED } from '../data/gods.js';

@@ -2,7 +2,6 @@
 // Pact Depth (in-run) and Devotion Rank (permanent). Pure functions over the state; no DOM.
 // Depth reads Devotion Rank, never the reverse (§3).
 import { GODS } from '../data/gods.js';
-import { RESOURCES } from '../data/resources.js';
 import { MILESTONES, MAX_DEVOTION_RANK } from '../data/devotion.js';
 import { MAX_PACT_DEPTH } from '../data/pacts.js';
 import { STATS } from '../data/stats.js';
@@ -93,13 +92,7 @@ export const pactDepth = (s, godId) => s.run.depths[godId] ?? 0;
  * @returns {{ label: string, ok: boolean, have: number, need: number }}
  */
 export function checkRequirement(s, godId, req) {
-  const god = GODS.find((g) => g.id === godId);
   switch (req.type) {
-    case 'resource': {
-      const res = RESOURCES.find((r) => r.id === god?.favoredResource);
-      const have = res ? Math.floor(s.run.resources[res.id] ?? 0) : 0;
-      return { label: `${req.amount} ${res?.name ?? 'resource'}`, ok: !!res?.gatherable && have >= req.amount, have, need: req.amount };
-    }
     case 'devotion': {
       const have = devotionRank(s, godId);
       return { label: `Devotion Rank ${req.rank}`, ok: have >= req.rank, have, need: req.rank };
@@ -129,18 +122,21 @@ export function deepenStatus(s, godId) {
   if (depth === 0) reasons.push('No pact with this god');
   else if (atMax) reasons.push('Max depth');
   else for (const r of requirements) if (!r.ok) reasons.push(r.label);
-  const cost = /** @type {Requirement | undefined} */ (reqs.find((r) => r.type === 'resource'));
-  return { depth, nextDepth, requirements, resource: god?.favoredResource ?? '', cost: cost?.type === 'resource' ? cost.amount : 0, reasons, canDeepen: reasons.length === 0 };
+  return { depth, nextDepth, requirements, reasons, canDeepen: reasons.length === 0 };
 }
 
-/** Pay the resource cost (never XP) and raise the depth. @param {GameState} s @param {string} godId @returns {boolean} */
+/** Raise the depth if its requirements are met. Deepening costs no resource (only the requirements). @param {GameState} s @param {string} godId @returns {boolean} */
 export function deepenPact(s, godId) {
   const st = deepenStatus(s, godId);
   if (!st.canDeepen) return false;
-  s.run.resources[st.resource] -= st.cost;
   s.run.depths[godId] = st.nextDepth;
   awardMilestones(s, 'deepen', [godId]);
   return true;
+}
+
+/** The held gods that can deepen right now (all their requirements met). @param {GameState} s @returns {string[]} */
+export function deepenableGods(s) {
+  return s.run.pacts.filter((id) => deepenStatus(s, id).canDeepen);
 }
 
 /**

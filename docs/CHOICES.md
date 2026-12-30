@@ -10,12 +10,13 @@
 
 ## Open points (for the design session)
 
-### Pact deepening vs god choices (decided 2026-12-22, not built)
-- Decided: when a god offer opens and a pact can be deepened now, the offer screen shows a "Deepen [god]" choice, with no requirements text, and hides it when something is missing (`gods-pacts.md` §3). The 5-level cadence stays. Build note: reuse the deepen check from the Gods tab; the row appears only when it passes.
+### Pact deepening vs god choices (decided 2026-12-22, built 2026-12-30)
+- Decided 2026-12-22: when a god offer opens and a pact can be deepened now, the offer screen shows a hint, with no requirements text, and hides it when something is missing (`gods-pacts.md` §3). The 5-level cadence stays.
+- **Changed 2026-12-30 (player feedback):** no plain "Deepen [god]" button on the offer. The hint is a "Deepen available" tag and accent border on the **Decline** button; the player declines, then deepens on the Gods tab's Pact sub-tab. The check is `deepenableGods` in `src/core/pacts.js`.
 
-### Deepening has no resource cost (decided 2026-12-22, not built)
+### Deepening has no resource cost (decided 2026-12-22, built 2026-12-30)
 - The favored-resource cost (100 for depth 2, 400 for depth 3) is dropped: its job was to gate depth early, and the level requirement (5 and 10) already does that. Requirements are now Devotion Rank, level and 1 Pact Capacity (`gods-pacts.md` §3).
-- **To change in code:** remove the cost lines from the depths in `src/data/gods.js` (and `costReq` if nothing else uses it), the Pact sub-tab checklist, and tests that deepen with resources. `--deepen` in the sim already ignores the cost.
+- **Built 2026-12-30:** cost lines and `costReq` removed from `src/data/gods.js` and `src/data/pacts.js`, the Pact sub-tab checklist and tests updated. `--deepen` in the sim already ignored the cost.
 - **Side effects to watch:** the favored resource is no longer a deepen sink (Aoqaa's Glimpse versus deepening tension is gone, so Whispers have only Glimpse and Hold the Hour). The "Gather 300" rank 4 milestone was set against the 400 cost, so revisit it. Check that deepening at level 5 with Devotion Rank 2 is not too early.
 
 ### Sekmeth depth 2: Jackpot replaces Pity (decided 2026-12-22, to build and test)
