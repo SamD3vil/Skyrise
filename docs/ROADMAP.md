@@ -17,8 +17,8 @@ Suggested order: 1, 2, 3 are small and unblock others; 4 to 6 are the god rework
 - [x] 🟡 **Glimpse screen look:** a faint blue wobble in the background while picking, so it reads as seeing the future (Aoqaa's accent #5b6fd6).
 
 ### 3. Sekmeth (`gods-pacts.md`, CHOICES "Sekmeth depth 2: Jackpot")
-- [ ] ✅ Replace Pity (depth 2) with **Jackpot**: 1% Super Crit paying ×10 a normal crit, on top of the crit chance. Reroll stays at depth 1.
-- [ ] After building: add a `jackpot` ablation to the sim and run `--followers` at depths 2 and 3. If a many-Auto-gambler run overshoots, try 0.5% before touching the ×10.
+- [x] ✅ Replace Pity (depth 2) with **Jackpot**: 1% Super Crit paying ×10 a normal crit, on top of the crit chance. Reroll stays at depth 1.
+- [x] After building: add a `jackpot` ablation to the sim and run `--followers` at depths 2 and 3. If a many-Auto-gambler run overshoots, try 0.5% before touching the ×10. (Run with `--deepen`; 0.5% tried, result in CHOICES.)
 
 ### 4. Garrak (`gods-pacts.md`, CHOICES "Burn Bone is a conversion" and "Garrak: scaling costs")
 - [ ] ✅ **Burn Bone** converts all held Bone at 2:1 (minimum 10) 🟡, and the Ember from a burn gives **no XP** (a conversion, not a gain; the code gives +10 XP today). Re-run the sim afterwards.

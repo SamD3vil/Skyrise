@@ -11,7 +11,7 @@
 //   onTick          every unpaused game tick, after automation.            ctx: { gain(resourceId, amount) }
 //   onModifiers     whenever the active modifiers are collected (stat()).  ctx: { mods: Modifier[] }, push to it.
 //                   Must be cheap and must not change the state: it runs on every stat read.
-//   onGambleRoll    before a Shimmers gamble rolls.                         ctx: { odds: { nothing, hit, crit } }
+//   onGambleRoll    before a Shimmers gamble rolls.                         ctx: { odds: { nothing, hit, crit }, jackpot: null | { chance, mult } }
 //   onGamble        after a gamble rolled and paid.                         ctx: { result: { kind, amount } }
 //   onLevelUpOffer  when a level-up upgrade offer has been rolled.          ctx: { offer: string[] }
 //   onStoke         when Stoke was used.                                    ctx: { flat: number }

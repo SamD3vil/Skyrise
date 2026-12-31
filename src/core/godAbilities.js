@@ -36,13 +36,10 @@ registerAbility('haggle', {
   },
 });
 
-// Pity (Sekmeth): after `misses` misses in a row the next gamble is a guaranteed hit. The streak is
-// saved in this ability's own run state, and a pity hit resets it like any other hit.
-registerAbility('pity', {
-  onGambleRoll: ({ state, params }, ctx) => {
-    if ((state.misses ?? 0) >= params.misses) ctx.odds = { nothing: 0, hit: 1, crit: 0 };
-  },
-  onGamble: ({ state }, ctx) => { state.misses = ctx.result.kind === 'nothing' ? (state.misses ?? 0) + 1 : 0; },
+// Jackpot (Sekmeth): each gamble may be a Super Crit, paying `mult` times a normal crit. The roll itself
+// is in game.js (rollGamble); this handler only sets the chance and multiplier there. No state is kept.
+registerAbility('jackpot', {
+  onGambleRoll: ({ params }, ctx) => { ctx.jackpot = { chance: params.chance, mult: params.mult }; },
 });
 
 // Wildfire (Garrak): while a Stoke burst is on, Digger output is multiplied. Reads the burst's end tick

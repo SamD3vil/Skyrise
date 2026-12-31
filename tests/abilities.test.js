@@ -148,7 +148,7 @@ describe('Pact tab', () => {
     expect(godPactHtml(sek(), withPact(0))).toContain('None yet.');
   });
   it('lights the reached depths, dims the rest, and shows the baseline on an empty depth 1', () => {
-    sek().depths[0].abilities = []; // Sekmeth's real depth 1 has Pity; the empty-baseline text needs none
+    sek().depths[0].abilities = []; // Sekmeth's real depth 1 has Reroll; the empty-baseline text needs none
     const html = godPactHtml(sek(), withPact(1));
     expect(html).toContain('Baseline: no bonus yet.');
     expect(html.match(/depth-row reached/g)).toHaveLength(1);

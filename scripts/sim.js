@@ -39,7 +39,7 @@
 //    Whispers allow, and takes the first card of the glimpsed offer at once. Hold the Hour is NOT used.
 //
 // FLAGS: --god=<id> one god only; --followers (also buy Auto-gamblers / Listeners); --lengths=5,15,30; --diggers=N; --deepen;
-//   --ablate=tithe,wildfire,hoard,glimpse,reroll,burn  turns abilities off, to measure what each adds;
+//   --ablate=tithe,wildfire,hoard,glimpse,reroll,burn,jackpot  turns abilities off, to measure what each adds;
 //   --smart best-card picking (see above); --pairs=0 skips the pair scenarios;
 //   --legacy=0 skips the two legacy scenarios; --base= / --growth= try other XP curves.
 import { createInitialState, createRun } from '../src/core/state.js';
@@ -79,6 +79,7 @@ for (const g of GODS) for (const d of g.depths) for (const a of d.abilities ?? [
   if (ABLATE.has('tithe') && a.id === 'tithe') a.params = { ...a.params, rate: 0 };
   if (ABLATE.has('wildfire') && a.id === 'wildfire') a.params = { ...a.params, mult: 1 };
   if (ABLATE.has('hoard') && a.id === 'hoard') a.params = { ...a.params, cap: 0 };
+  if (ABLATE.has('jackpot') && a.id === 'jackpot') a.params = { ...a.params, chance: 0 };
 }
 
 /** @typedef {{ rerolls: number, rerollFails: number, burns: number, stokes: number, overstokes: number, catches: number, glimpses: number, picks: number, pickValue: number }} Uses */

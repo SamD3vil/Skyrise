@@ -12,16 +12,33 @@ export function shimmerOdds(hit, crit) {
 }
 
 /**
- * One gamble roll (the Bone cost is paid by the caller).
- * @param {import('./rng.js').RngState} rng
- * @param {{ hit: number, crit: number }} odds
- * @param {number} critAmount
- * @returns {{ kind: 'nothing' | 'hit' | 'crit', amount: number }}
+ * Jackpot (Sekmeth): the Super Crit takes its chance out of the crit chance, so the outcomes still sum to
+ * 100%. Miss and Hit are unchanged; Crit shrinks by `chance`. Returns the real odds of each outcome.
+ * @param {{ hit: number, crit: number }} odds @param {number} chance @returns {{ nothing: number, hit: number, crit: number, superCrit: number }}
  */
-export function rollShimmer(rng, odds, critAmount) {
+export function jackpotSplit(odds, chance) {
+  const superCrit = Math.max(0, chance);
+  const crit = Math.max(0, odds.crit - superCrit);
+  const hit = odds.hit;
+  return { nothing: Math.max(0, 1 - hit - crit - superCrit), hit, crit, superCrit };
+}
+
+/**
+ * One gamble roll (the Bone cost is paid by the caller). One draw: the Super Crit range comes first,
+ * then Crit, Hit and Miss. `superCrit` (default 0) is the Super Crit's share, `superAmount` its return.
+ * @param {import('./rng.js').RngState} rng
+ * @param {{ hit: number, crit: number, superCrit?: number }} odds
+ * @param {number} critAmount
+ * @param {number} [superAmount]
+ * @returns {{ kind: 'nothing' | 'hit' | 'crit', amount: number, superCrit?: boolean }}
+ */
+export function rollShimmer(rng, odds, critAmount, superAmount = 0) {
   const x = nextFloat(rng);
-  if (x < odds.crit) return { kind: 'crit', amount: critAmount };
-  if (x < odds.crit + odds.hit) return { kind: 'hit', amount: 1 };
+  const sc = odds.superCrit ?? 0;
+  if (x < sc) return { kind: 'crit', amount: superAmount, superCrit: true };
+  const y = x - sc;
+  if (y < odds.crit) return { kind: 'crit', amount: critAmount };
+  if (y < odds.crit + odds.hit) return { kind: 'hit', amount: 1 };
   return { kind: 'nothing', amount: 0 };
 }
 

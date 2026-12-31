@@ -23,6 +23,8 @@
 - Decided: Reroll stays at depth 1 (tutorial run included), and **Jackpot** replaces Pity at depth 2: a **1% Super Crit** paying **×10 a normal crit's return**, on top of the crit chance (`gods-pacts.md` §3, 🟡 numbers). Pity is dropped. The code still has Pity.
 - Why the +25% yield (about +0.2 Shimmers per Bone) is acceptable: the sim has Sekmeth near the bottom and `--deepen` barely moves him solo (7.2 / 11.2 / 13.4 against 7.6 / 11.2 / 13.6).
 - **To test once built:** add a `jackpot` entry to `--ablate`, run `--followers` at depth 2 and 3 (Auto-gamblers roll it too, so it scales with their count; a depth 3 Super Crit pays 40). If a many-gambler run overshoots, drop the chance to 0.5% before touching the ×10. The sim can't show variance, so playtest the feel (rare, big, swingy).
+- **Jackpot comes out of Crit (new, 2026-12-31, built):** the 1% Super Crit is one outcome of the same roll, not an extra roll on top. It takes its 1% from the crit chance (Crit shows 9% at depth 2), so Miss, Hit and Crit plus Super Crit sum to 100%. Hit is unchanged. Chosen because "on top" cannot make the odds add up to 100%. `gods-pacts.md` still says "on top of the crit chance".
+- **Sim result (new, 2026-12-31, built):** Jackpot is in the code at 1% (`--deepen --followers --lengths=15`, Sekmeth solo, 5 seeds): with Jackpot 19.6 level-ups (target 15-18), `--ablate=jackpot` 16.6. At 0.5% it gave 16.8, inside the target. Kept at 1% for now; drop to 0.5% in `src/data/gods.js` if the playtest feels too generous. Not yet run at depth 2 and 3 with more Auto-gamblers.
 - Check how much XP a Shimmer is worth when judging the result.
 
 ### Listener rule rework and Glimpse cost (2026-12-22, decided, not built)

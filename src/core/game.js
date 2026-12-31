@@ -5,7 +5,7 @@ import { computeStat } from './modifiers.js';
 import { applyXp } from './xp.js';
 import { rollOffer, rollGodOffer } from './offers.js';
 import { gradeMods, rollGrade, ownedCounts, addPick } from './grades.js';
-import { shimmerOdds, rollShimmer } from './shimmers.js';
+import { shimmerOdds, rollShimmer, jackpotSplit } from './shimmers.js';
 import { nextFloat } from './rng.js';
 import { createRun } from './state.js';
 import { STATS } from '../data/stats.js';
@@ -156,11 +156,43 @@ export function clickBone(s) {
   return n;
 }
 
+/**
+ * The real chance of each gamble outcome, for display. With Jackpot, the Super Crit takes its share out
+ * of the crit chance (see jackpotSplit), so the four numbers sum to 100%. The same split drives the roll.
+ * @param {GameState} s @returns {{ nothing: number, hit: number, crit: number, superCrit: number }}
+ */
+export function displayedOdds(s) {
+  const odds = shimmerOdds(stat(s, 'shimmerHit').value, stat(s, 'shimmerCrit').value);
+  return jackpotSplit(odds, jackpotOdds(s)?.chance ?? 0);
+}
+
+/**
+ * Expected Shimmers per gamble, from displayedOdds: hit, plus crit and Super Crit returns.
+ * @param {{ hit: number, crit: number, superCrit?: number }} odds @param {number} critAmount @param {number} jackpotMult
+ */
+export function expectedPerGamble(odds, critAmount, jackpotMult = 0) {
+  return odds.hit + odds.crit * critAmount + (odds.superCrit ?? 0) * critAmount * jackpotMult;
+}
+
+/**
+ * Jackpot (Sekmeth): the Super Crit chance and multiplier for gambles right now, or null without the
+ * ability. The multiplier applies to a normal crit's return (shimmerCritAmount).
+ * @param {GameState} s @returns {{ chance: number, mult: number } | null}
+ */
+export function jackpotOdds(s) {
+  const a = activeAbilities(s).find((x) => x.ability.id === 'jackpot');
+  return a ? { chance: a.ability.params?.chance ?? 0, mult: a.ability.params?.mult ?? 1 } : null;
+}
+
 /** One Shimmers gamble: consumes 1 Bone (caller checks), rolls with the seeded RNG, gains Shimmers. @param {GameState} s */
 function rollGamble(s) {
   s.run.resources.bone -= 1;
-  const { odds } = runHook(s, 'onGambleRoll', { odds: shimmerOdds(stat(s, 'shimmerHit').value, stat(s, 'shimmerCrit').value) });
-  const result = rollShimmer(s.rng, odds, stat(s, 'shimmerCritAmount').value);
+  const ctx = runHook(s, 'onGambleRoll', { odds: shimmerOdds(stat(s, 'shimmerHit').value, stat(s, 'shimmerCrit').value), jackpot: null });
+  const critAmount = stat(s, 'shimmerCritAmount').value;
+  // Jackpot takes its chance out of the crit odds (jackpotSplit), so the same single roll covers it.
+  // Without the ability the split is the plain odds and the roll is unchanged.
+  const split = ctx.jackpot ? jackpotSplit(ctx.odds, ctx.jackpot.chance) : ctx.odds;
+  const result = rollShimmer(s.rng, split, critAmount, critAmount * (ctx.jackpot?.mult ?? 0));
   gain(s, 'shimmers', result.amount);
   runHook(s, 'onGamble', { result });
   // Sekmeth's refund: a miss may give its Bone back (no XP: the Bone was not gathered). The roll is
@@ -346,8 +378,7 @@ function maybeDiggerIntro(s) {
 export function ratesPerSecond(s) {
   const diggers = (s.run.followers.digger ?? 0) * stat(s, 'diggerOutput').value;
   const gambles = (s.run.followers.autogambler ?? 0) * stat(s, 'autoGambleRate').value;
-  const odds = shimmerOdds(stat(s, 'shimmerHit').value, stat(s, 'shimmerCrit').value);
-  const perGamble = odds.hit + odds.crit * stat(s, 'shimmerCritAmount').value;
+  const perGamble = expectedPerGamble(displayedOdds(s), stat(s, 'shimmerCritAmount').value, jackpotOdds(s)?.mult ?? 0);
   // Whispers: average one spawn per 30 s, of which Listeners catch their share (manual catches are not counted).
   const avgSpawnSeconds = (WHISPER_MIN_SECONDS + WHISPER_MAX_SECONDS) / 2;
   const whispers = (listenerCatchChance(s) * stat(s, 'whisperGain').value) / avgSpawnSeconds;

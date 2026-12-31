@@ -114,13 +114,16 @@ textarea { width: 100%; min-height: 120px; background: var(--bg); color: var(--t
 .statline b { color: var(--text); font-family: var(--mono); font-weight: normal; }
 .oddsbar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--bg); }
 .oddsbar i { display: block; height: 100%; }
+.oddsbar i[hidden] { display: none; }
 .odds { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; text-align: left; font-size: 0.9rem; }
-.odds li { display: grid; grid-template-columns: 12px 3em 4.5em 1fr; gap: 8px; align-items: center; }
+.odds li { display: grid; grid-template-columns: 12px 4.5em 4.5em 1fr; gap: 8px; align-items: center; }
+.odds .lbl { white-space: nowrap; }
 .odds .sw { width: 12px; height: 12px; border-radius: 3px; background: var(--c); }
 .odds b { font-family: var(--mono); font-weight: normal; color: var(--c); }
 .odds em { font-style: normal; color: var(--muted); }
-.miss { --c: #c0574d; } .hit { --c: #6fbf73; } .crit { --c: #e3b341; }
-.oddsbar .miss, .oddsbar .hit, .oddsbar .crit { background: var(--c); }
+.odds li[hidden] { display: none; }
+.miss { --c: #c0574d; } .hit { --c: #6fbf73; } .crit { --c: #e3b341; } .super { --c: #d98cff; }
+.oddsbar .miss, .oddsbar .hit, .oddsbar .crit, .oddsbar .super { background: var(--c); }
 
 /* floating +N text where the player clicked */
 .float { position: fixed; pointer-events: none; z-index: 30; font-family: var(--mono); font-size: 1.3rem; color: var(--text); transform: translateX(-50%); animation: floatup 0.9s ease-out forwards; text-shadow: 0 1px 4px #000; }

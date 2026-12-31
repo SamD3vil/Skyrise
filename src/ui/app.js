@@ -7,7 +7,6 @@ import { DIALOGUES } from '../data/dialogue.js';
 import { MILESTONES } from '../data/devotion.js';
 import { describeStat } from '../core/modifiers.js';
 import { xpToNext } from '../core/xp.js';
-import { shimmerOdds } from '../core/shimmers.js';
 import { TICK_RATE } from '../core/constants.js';
 import * as game from '../core/game.js';
 import { exportString, importString } from '../core/save.js';
@@ -220,12 +219,21 @@ export function createApp(root, ref, hooks) {
     { k: 'crit', cls: 'crit', label: 'Crit', result: '' },
   ];
   const shimBlock = block('shimmers', 'Gamble 1 Bone', `
-    <div class="oddsbar">${OUTCOMES.map((o) => `<i class="${o.cls}" data-bar="${o.k}"></i>`).join('')}</div>
-    <ul class="odds">${OUTCOMES.map((o) => `<li class="${o.cls}" data-row="${o.k}"><span class="sw"></span><span class="lbl">${o.label}</span><b data-p></b><em data-r>${o.result}</em></li>`).join('')}</ul>
+    <div class="oddsbar">${OUTCOMES.map((o) => `<i class="${o.cls}" data-bar="${o.k}"></i>`).join('')}<i class="super" data-bar="super" hidden></i></div>
+    <ul class="odds">${OUTCOMES.map((o) => `<li class="${o.cls}" data-row="${o.k}"><span class="sw"></span><span class="lbl">${o.label}</span><b data-p></b><em data-r>${o.result}</em></li>`).join('')}<li class="super" data-row="super" hidden><span class="sw"></span><span class="lbl">S. Crit</span><b data-p></b><em data-r></em></li></ul>
     <div class="statline"><span>Expected</span><b data-expect></b></div>`);
   const oddsRow = (/** @type {string} */ k) => /** @type {HTMLElement} */ (shimBlock.box.querySelector(`[data-row="${k}"]`));
   attachTooltip(oddsRow('hit'), statTip('shimmerHit', pct));
+  // Jackpot (Sekmeth) is a separate Super Crit roll on top of the crit chance. Its row is hidden without the ability.
+  const superRow = /** @type {HTMLElement} */ (shimBlock.box.querySelector('[data-row="super"]'));
+  const superBar = /** @type {HTMLElement} */ (shimBlock.box.querySelector('[data-bar="super"]'));
   attachTooltip(oddsRow('crit'), () => statTip('shimmerCrit', pct)() + statTip('shimmerCritAmount', num)());
+  attachTooltip(superRow, () => {
+    const j = game.jackpotOdds(ref.state);
+    if (!j) return '';
+    const amt = game.stat(ref.state, 'shimmerCritAmount').value * j.mult;
+    return `<div class="tip-title">Super Crit (Jackpot)</div><div style="white-space:pre-line">Base ${pct(j.chance)}\n+${num(amt)} Shimmers</div>`;
+  });
   shimBlock.b.onclick = (ev) => {
     const res = game.gamble(ref.state);
     if (!res) return;
@@ -530,10 +538,8 @@ export function createApp(root, ref, hooks) {
     orb?.classList.toggle('paused', paused);
 
     // Resource stats, updated in place (tooltips stay attached)
-    const hitV = game.stat(s, 'shimmerHit').value;
-    const critV = game.stat(s, 'shimmerCrit').value;
     const critAmt = game.stat(s, 'shimmerCritAmount').value;
-    const odds = shimmerOdds(hitV, critV);
+    const odds = game.displayedOdds(s); // real chances, summing to 100% (Super Crit takes its share)
     boneStat.textContent = `+${num(game.stat(s, 'boneClick').value)}`;
     const hoard = game.hoardBonus(s);
     hoardRow.style.display = hoard ? '' : 'none';
@@ -544,7 +550,15 @@ export function createApp(root, ref, hooks) {
       /** @type {HTMLElement} */ (shimBlock.box.querySelector(`[data-bar="${o.k}"]`)).style.width = `${p * 100}%`;
     }
     oddsRow('crit').querySelector('[data-r]')?.replaceChildren(`+${num(critAmt)} Shimmers`);
-    /** @type {HTMLElement} */ (shimBlock.box.querySelector('[data-expect]')).textContent = `${num(odds.hit + odds.crit * critAmt)} Shimmers per Bone`;
+    const jackpot = game.jackpotOdds(s);
+    superRow.hidden = !jackpot;
+    superBar.hidden = !jackpot;
+    superBar.style.width = `${odds.superCrit * 100}%`;
+    if (jackpot) {
+      superRow.querySelector('[data-p]')?.replaceChildren(pct(jackpot.chance));
+      superRow.querySelector('[data-r]')?.replaceChildren(`+${num(critAmt * jackpot.mult)} Shimmers`);
+    }
+    /** @type {HTMLElement} */ (shimBlock.box.querySelector('[data-expect]')).textContent = `${num(game.expectedPerGamble(odds, critAmt, game.jackpotOdds(s)?.mult ?? 0))} Shimmers per Bone`;
     el('xpgain').textContent = `XP gain ×${num(game.stat(s, 'xpGain').value)}`;
 
     // Soul projection (game time only, so it follows pauses and timer extensions)

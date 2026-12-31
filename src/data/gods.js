@@ -43,7 +43,7 @@ export const GODS = [
     id: 'sekmeth', name: 'Sekmeth', sex: 'female', domain: 'Luck', species: 'Trickster snake', complexity: 'Moderate', role: 'Support', favoredResource: 'shimmers', accent: '#4fbf86', flavor: 'A grin in the dark that always knows the odds, and never quite tells you.',
     depths: [
       { stats: [], abilities: [reroll('Reroll', 0.3, 'Chance to reroll boons on level up')] },
-      { stats: [addLine('shimmerHit', 0.1), addLine('shimmerCrit', 0.05), addLine('shimmerRefund', 0.2)], abilities: [{ id: 'pity', name: 'Pity', text: 'After 3 misses in a row, the next gamble is a guaranteed hit.', summary: 'Guaranteed hit after 3 misses in a row', params: { misses: 3 } }], requires: [devotionReq(2), levelReq(5), capacityReq()] },
+      { stats: [addLine('shimmerHit', 0.1), addLine('shimmerCrit', 0.05), addLine('shimmerRefund', 0.2)], abilities: [{ id: 'jackpot', name: 'Jackpot', text: 'Each gamble has a 1% chance of a Super Crit, paying 10 times a normal crit.', summary: '1% Super Crit on each gamble', params: { chance: 0.01, mult: 10 } }], requires: [devotionReq(2), levelReq(5), capacityReq()] },
       { stats: [addLine('shimmerHit', 0.2), addLine('shimmerCrit', 0.05), addLine('shimmerCritAmount', 2), addLine('shimmerRefund', 0.3), multLine('rarityWeight', 1.5)], abilities: [reroll('Steadier Reroll', 0.15, 'Reroll boons on level up, failing less often')], requires: [devotionReq(4), levelReq(10), capacityReq()] },
     ],
   },

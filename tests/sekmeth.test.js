@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createInitialState } from '../src/core/state.js';
-import { stat, gamble, rerollOffer, rerollStatus, rollUpgradeOffer, advanceFlow } from '../src/core/game.js';
+import { stat, gamble, rerollOffer, rerollStatus, rollUpgradeOffer, advanceFlow, expectedPerGamble, displayedOdds } from '../src/core/game.js';
 import { depthSheetAt } from '../src/core/pacts.js';
 import { GODS } from '../src/data/gods.js';
 import { RARITIES } from '../src/data/rarities.js';
@@ -26,7 +26,7 @@ describe("Sekmeth's depth sheet", () => {
     expect(d1.stats).toEqual([]);
     expect(d1.abilities.map((a) => a.id)).toEqual(['reroll']);
   });
-  it('depth 2 adds hit, crit, the refund and Pity', () => {
+  it('depth 2 adds hit, crit, the refund and Jackpot', () => {
     const s = withSekmeth(2);
     expect(stat(s, 'shimmerHit').value).toBeCloseTo(0.55);
     expect(stat(s, 'shimmerCrit').value).toBeCloseTo(0.1);
@@ -34,7 +34,7 @@ describe("Sekmeth's depth sheet", () => {
     expect(stat(s, 'shimmerCritAmount').value).toBe(2);
     expect(stat(s, 'rarityWeight').value).toBe(1);
     const d2 = depthSheetAt(sekmeth, 2);
-    expect(d2.abilities.map((a) => a.id)).toEqual(['reroll', 'pity']);
+    expect(d2.abilities.map((a) => a.id)).toEqual(['reroll', 'jackpot']);
     expect(d2.abilities[0].params.failChance).toBe(0.3);
   });
   it('depth 3 upgrades in place: hit +20%, refund 30%, crit amount +2, weights ×1.5, Steadier Reroll 15%', () => {
@@ -51,30 +51,78 @@ describe("Sekmeth's depth sheet", () => {
   });
 });
 
-describe('Pity', () => {
-  it('after 3 misses in a row the next gamble is a guaranteed hit, then the streak resets', () => {
-    const s = withSekmeth(2);
-    s.run.depths.sekmeth = 2;
-    // Make every normal roll a miss by pushing the odds to zero through the base stats of this test run.
-    const kinds = [];
-    let pityHits = 0;
-    for (let i = 0; i < 400; i++) {
-      const before = s.run.abilityState.pity?.misses ?? 0;
-      const r = gambleFree(s);
-      kinds.push(r.kind);
-      if (before >= 3) { expect(r.kind).toBe('hit'); pityHits++; expect(s.run.abilityState.pity.misses).toBe(0); }
-    }
-    expect(pityHits).toBeGreaterThan(0);
-    // Never more than 3 misses in a row.
-    let streak = 0, worst = 0;
-    for (const k of kinds) { streak = k === 'nothing' ? streak + 1 : 0; worst = Math.max(worst, streak); }
-    expect(worst).toBeLessThanOrEqual(3);
+describe('Jackpot', () => {
+  it('is not held at depth 1', () => {
+    const s = withSekmeth(1, 3);
+    for (let i = 0; i < 2000; i++) expect(gambleFree(s).superCrit).toBeFalsy();
+    expect(stat(s, 'shimmerCritAmount').value).toBe(2);
   });
-  it('is tracked in saved state and survives a JSON round trip', () => {
-    const s = withSekmeth(2);
-    s.run.abilityState.pity = { misses: 3 };
-    const copy = JSON.parse(JSON.stringify(s));
-    expect(gambleFree(copy).kind).toBe('hit');
+  it('fires on about 1% of gambles at depth 2, paying 10 times a normal crit (20 Shimmers)', () => {
+    const s = withSekmeth(2, 21);
+    let supers = 0;
+    for (let i = 0; i < 6000; i++) {
+      const shimmers = s.run.resources.shimmers;
+      const r = gambleFree(s);
+      if (r.superCrit) {
+        supers++;
+        expect(r.kind).toBe('crit');
+        expect(r.amount).toBe(20);
+        expect(s.run.resources.shimmers - shimmers).toBe(20);
+      }
+    }
+    expect(supers / 6000).toBeGreaterThan(0.004);
+    expect(supers / 6000).toBeLessThan(0.02);
+  });
+  it('depth 3 pays 40 (crit amount 4 times 10)', () => {
+    const s = withSekmeth(3, 8);
+    let found = null;
+    for (let i = 0; i < 8000 && !found; i++) { const r = gambleFree(s); if (r.superCrit) found = r; }
+    expect(found).not.toBeNull();
+    expect(found.amount).toBe(40);
+  });
+  it('keeps no state of its own (its saved scratch object stays empty)', () => {
+    const s = withSekmeth(2, 4);
+    for (let i = 0; i < 50; i++) gambleFree(s);
+    expect(s.run.abilityState.jackpot ?? {}).toEqual({});
+  });
+  it('the displayed odds sum to 100% and match the real rolls', () => {
+    const s = withSekmeth(2, 9);
+    const o = displayedOdds(s);
+    expect(o.nothing + o.hit + o.crit + o.superCrit).toBeCloseTo(1, 10);
+    expect(o.superCrit).toBeCloseTo(0.01);
+    const n = 20000, counts = { nothing: 0, hit: 0, crit: 0, super: 0 };
+    for (let i = 0; i < n; i++) {
+      const r = gambleFree(s);
+      counts[r.superCrit ? 'super' : r.kind]++;
+    }
+    expect(counts.nothing / n).toBeCloseTo(o.nothing, 1);
+    expect(counts.hit / n).toBeCloseTo(o.hit, 1);
+    expect(counts.crit / n).toBeCloseTo(o.crit, 1);
+    expect(counts.super / n).toBeCloseTo(o.superCrit, 1);
+  });
+  it('without the ability the displayed odds are the plain odds', () => {
+    const o = displayedOdds(withSekmeth(1, 9));
+    // Base Shimmers at depth 1: 45% hit, 5% crit, the rest a miss.
+    expect(o.hit).toBeCloseTo(0.45);
+    expect(o.crit).toBeCloseTo(0.05);
+    expect(o.nothing).toBeCloseTo(0.5);
+    expect(o.superCrit).toBe(0);
+  });
+  it('the expected Shimmers per gamble include the Super Crit', () => {
+    // Plain odds at depth 2: hit 55%, crit 10% for 2.
+    expect(expectedPerGamble({ hit: 0.55, crit: 0.1 }, 2)).toBeCloseTo(0.75);
+    // With Jackpot the 1% comes out of the crit: crit 9% for 2, Super Crit 1% for 20.
+    expect(expectedPerGamble({ hit: 0.55, crit: 0.09, superCrit: 0.01 }, 2, 10)).toBeCloseTo(0.55 + 0.18 + 0.2);
+  });
+  it('the Super Crit comes out of Crit: Hit is unchanged, Crit drops by the Jackpot chance', () => {
+    const d2 = displayedOdds(withSekmeth(2, 9)); // hit 55%, crit 10% before Jackpot
+    expect(d2.hit).toBeCloseTo(0.55);
+    expect(d2.crit).toBeCloseTo(0.09);
+    expect(d2.superCrit).toBeCloseTo(0.01);
+    expect(d2.nothing).toBeCloseTo(0.35);
+    const d3 = displayedOdds(withSekmeth(3, 9)); // hit 65%, crit 10% before Jackpot
+    expect(d3.hit).toBeCloseTo(0.65);
+    expect(d3.crit).toBeCloseTo(0.09);
   });
 });
 
