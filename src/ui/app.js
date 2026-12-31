@@ -24,7 +24,7 @@ import { createCongregationTab } from './congregationTab.js';
 import { createGodsTab } from './godsTab.js';
 import { createUpgradesTab } from './upgradesTab.js';
 import { createHub } from './hub.js';
-import { complexityHtml, favoredHtml } from './godDetail.js';
+import { complexityHtml, favoredHtml, roleHtml } from './godDetail.js';
 
 /** How long the pick flourish plays before the choice is applied (ms). */
 const PICK_FLOURISH_MS = 380;
@@ -79,7 +79,7 @@ export function createApp(root, ref, hooks) {
     <div class="vn-box"><div class="vn-name" data-el="vnname"></div><div class="vn-text" data-el="vntext"></div><div class="vn-next">click to continue ▸</div></div>
   </div>
   <div class="overlay" data-el="pact"><div class="overlay-inner"><h2 data-el="pacttitle"></h2><div class="cards" data-el="pactcards"></div><button data-act="declinepact" data-el="declinepact">Decline</button></div></div>
-  <div class="overlay" data-el="glimpse"><div class="overlay-inner"><h2>Glimpse the Future: take a boon now</h2><div class="muted">The boon you take leaves the next level-up's offer.</div><div class="cards" data-el="glimpsecards"></div><button class="secondary" data-act="keepglimpse" data-el="keepglimpse">Keep for the level-up</button></div></div>
+  <div class="overlay glimpse" data-el="glimpse"><div class="overlay-inner"><h2>Glimpse the Future: take a boon now</h2><div class="muted">The boon you take leaves the next level-up's offer.</div><div class="cards" data-el="glimpsecards"></div><button class="secondary" data-act="keepglimpse" data-el="keepglimpse">Keep for the level-up</button></div></div>
   <div class="overlay" data-el="offer"><div class="overlay-inner"><h2>Level up: choose a boon</h2><div class="cards" data-el="cards"></div><button data-act="reroll" data-el="reroll" hidden></button></div></div>
   <div class="overlay" data-el="confirm"><div class="overlay-inner dialog-box"><h2>End this run?</h2><p data-el="confirmtext"></p><div class="row"><button data-act="cancelend">Keep playing</button><button data-act="confirmend">End run</button></div></div></div>
   <div class="overlay" data-el="over"><div class="overlay-inner dialog-box"><h2>The sky falls</h2><p data-el="overtext"></p><div class="muted" data-el="overdevotion"></div><button data-act="tohub">Continue</button></div></div>
@@ -424,7 +424,7 @@ export function createApp(root, ref, hooks) {
         const c = document.createElement('div');
         c.className = 'card god-card';
         c.append(portrait(g, 'big'));
-        c.insertAdjacentHTML('beforeend', `<div class="name" style="color:${g.accent}">${g.name}</div><div class="muted">${godTitle(g)}</div><div class="hint"><span class="muted">Favored Resource</span> ${broughtHtml(g)}</div><div class="hint">(${g.qualifiers.join(', ')})</div><div class="hint"><span class="muted">Complexity</span> ${complexityHtml(g)}</div><div class="bonus"><span class="muted">Pact bonus</span><br>${game.depthLines(g, 1).join('<br>') || 'Baseline pact'}</div>`);
+        c.insertAdjacentHTML('beforeend', `<div class="name" style="color:${g.accent}">${g.name}</div><div class="muted">${godTitle(g)}</div><div class="hint"><span class="muted">Favored Resource</span> ${broughtHtml(g)}</div><div class="hint">${roleHtml(g)}</div><div class="hint"><span class="muted">Complexity</span> ${complexityHtml(g)}</div><div class="bonus"><span class="muted">Pact bonus</span><br>${game.depthLines(g, 1).join('<br>') || 'Baseline pact'}</div>`);
         c.onclick = () => { if (inputReady()) { c.style.setProperty('--rarity', g.accent); flourish('pact', c, () => game.pickPact(ref.state, id)); } };
         return c;
       }));

@@ -10,7 +10,7 @@ import { devotionReq, levelReq, capacityReq, addLine, multLine } from './pacts.j
  * abilities (behavior in core/godAbilities.js; Reroll, Burn Bone, Overstoke, Glimpse, Fourth Omen and Hold the Hour in core/game.js).
  * @typedef {import('./pacts.js').DepthDef} DepthDef
  * `sex` only changes the title shown in the UI: "God of X" or, for female gods, "Goddess of X" (see godTitle).
- * @typedef {{ id: string, name: string, sex: 'male' | 'female', domain: string, species: string, complexity: string, qualifiers: string[], favoredResource: string, accent: string, flavor: string, portrait?: string, depths: DepthDef[] }} GodDef
+ * @typedef {{ id: string, name: string, sex: 'male' | 'female', domain: string, species: string, complexity: string, role: string, favoredResource: string, accent: string, flavor: string, portrait?: string, depths: DepthDef[] }} GodDef
  */
 
 /** The god's title line for the UI: "God of Luck", or "Goddess of Luck" for a female god. @param {GodDef} g @returns {string} */
@@ -35,12 +35,12 @@ const fourthOmen = { id: 'fourthOmen', name: 'Fourth Omen', text: 'Level-up offe
 const holdHour = { id: 'holdHour', name: 'Hold the Hour', text: 'Spend 10 Whispers to freeze the doom timer for 15 s (60 s cooldown, at most 3 per run).', summary: 'Freeze the doom timer', params: { cost: 10, seconds: 15, cooldown: 60, max: 3 } };
 
 /** Display-only "god" for boons: not a pact option, so it is not in GODS. Neutral color, no icon or art. @type {GodDef} */
-export const UNALIGNED = { id: 'unaligned', name: 'Unaligned', sex: 'male', domain: '', species: '', complexity: '', qualifiers: [], favoredResource: '', accent: '#8a8590', flavor: '', depths: [] };
+export const UNALIGNED = { id: 'unaligned', name: 'Unaligned', sex: 'male', domain: '', species: '', complexity: '', role: '', favoredResource: '', accent: '#8a8590', flavor: '', depths: [] };
 
 /** @type {GodDef[]} */
 export const GODS = [
   {
-    id: 'sekmeth', name: 'Sekmeth', sex: 'female', domain: 'Luck', species: 'Trickster snake', complexity: 'Low', qualifiers: ['Gambler', 'Variance', 'Support'], favoredResource: 'shimmers', accent: '#4fbf86', flavor: 'A grin in the dark that always knows the odds, and never quite tells you.',
+    id: 'sekmeth', name: 'Sekmeth', sex: 'female', domain: 'Luck', species: 'Trickster snake', complexity: 'Moderate', role: 'Support', favoredResource: 'shimmers', accent: '#4fbf86', flavor: 'A grin in the dark that always knows the odds, and never quite tells you.',
     depths: [
       { stats: [], abilities: [reroll('Reroll', 0.3, 'Chance to reroll boons on level up')] },
       { stats: [addLine('shimmerHit', 0.1), addLine('shimmerCrit', 0.05), addLine('shimmerRefund', 0.2)], abilities: [{ id: 'pity', name: 'Pity', text: 'After 3 misses in a row, the next gamble is a guaranteed hit.', summary: 'Guaranteed hit after 3 misses in a row', params: { misses: 3 } }], requires: [devotionReq(2), levelReq(5), capacityReq()] },
@@ -48,7 +48,7 @@ export const GODS = [
     ],
   },
   {
-    id: 'vyzemir', name: 'Vyzemir', sex: 'male', domain: 'Greed', species: 'Dragon', complexity: 'Low', qualifiers: ['Economy', 'Snowball'], favoredResource: 'bone', accent: '#b98a3e', flavor: 'The dragon who hoards the world’s gold, and every promise made over it.',
+    id: 'vyzemir', name: 'Vyzemir', sex: 'male', domain: 'Greed', species: 'Dragon', complexity: 'Low', role: 'Economy', favoredResource: 'bone', accent: '#b98a3e', flavor: 'The dragon who hoards the world’s gold, and every promise made over it.',
     depths: [
       { stats: [multLine('boneClick', 1.5)], abilities: [hoard(0.25)] },
       { stats: [multLine('boneClick', 2), multLine('diggerOutput', 1.5)], abilities: [hoard(0.4), { id: 'haggle', name: 'Haggle', text: 'Diggers cost 20% less.', summary: 'Diggers cost 20% less', params: { discount: 0.2 } }], requires: [devotionReq(2), levelReq(5), capacityReq()] },
@@ -56,7 +56,7 @@ export const GODS = [
     ],
   },
   {
-    id: 'garrak', name: 'Garrak Ogul', sex: 'male', domain: 'Wrath', species: 'Lava crocodile', complexity: 'Moderate', qualifiers: ['Burst', 'Risk/reward'], favoredResource: 'ember', accent: '#e8782c', flavor: 'A river of molten fury wearing the shape of a crocodile.',
+    id: 'garrak', name: 'Garrak Ogul', sex: 'male', domain: 'Wrath', species: 'Lava crocodile', complexity: 'Low', role: 'Economy', favoredResource: 'ember', accent: '#e8782c', flavor: 'A river of molten fury wearing the shape of a crocodile.',
     depths: [
       { stats: [], abilities: [{ id: 'burnBone', name: 'Burn Bone', text: 'A button that turns 10 Bone into 5 Ember at once.', summary: 'Turn 10 Bone into 5 Ember', params: { bone: 10, ember: 5 } }] },
       { stats: [multLine('brazierOutput', 1.15), addLine('stokeMult', 1)], abilities: [overstoke], requires: [devotionReq(2), levelReq(5), capacityReq()] },
@@ -64,7 +64,7 @@ export const GODS = [
     ],
   },
   {
-    id: 'aoqaa', name: 'Aoqaa', sex: 'male', domain: 'Omens', species: 'Flying whale', complexity: 'High', qualifiers: ['Planning', 'Information', 'Control'], favoredResource: 'whispers', accent: '#5b6fd6', flavor: 'A great whale drifting between the stars, singing what has not yet happened.',
+    id: 'aoqaa', name: 'Aoqaa', sex: 'male', domain: 'Omens', species: 'Flying whale', complexity: 'High', role: 'Utility', favoredResource: 'whispers', accent: '#5b6fd6', flavor: 'A great whale drifting between the stars, singing what has not yet happened.',
     depths: [
       { stats: [], abilities: [glimpse] },
       { stats: [addLine('whisperGain', 1), addLine('whisperLifetime', 2), addLine('timerSeconds', 30)], abilities: [fourthOmen], requires: [devotionReq(2), levelReq(5), capacityReq()] },

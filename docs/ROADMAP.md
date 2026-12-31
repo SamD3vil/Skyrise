@@ -13,8 +13,8 @@ Suggested order: 1, 2, 3 are small and unblock others; 4 to 6 are the god rework
 - [x] ✅ **Deepen hint on the god-offer screen:** when a god offer opens and a held god can deepen now, the Decline button shows a "Deepen available" tag (replaces the plain Deepen button, which was dropped 2026-12-30). Hidden if anything is missing.
 
 ### 2. Names and labels
-- [ ] ✅ **God labels:** one role tag per god (Vyzemir and Garrak Economy, Sekmeth Support, Aoqaa Utility) replaces `qualifiers`; complexity becomes Sekmeth Moderate, Garrak Low. Offer cards and the Gods tab follow (`gods-pacts.md`, last section).
-- [ ] 🟡 **Glimpse screen look:** a faint blue wobble in the background while picking, so it reads as seeing the future (Aoqaa's accent #5b6fd6).
+- [x] ✅ **God labels:** one role tag per god (Vyzemir and Garrak Economy, Sekmeth Support, Aoqaa Utility) replaces `qualifiers`; complexity becomes Sekmeth Moderate, Garrak Low. Offer cards and the Gods tab follow (`gods-pacts.md`, last section).
+- [x] 🟡 **Glimpse screen look:** a faint blue wobble in the background while picking, so it reads as seeing the future (Aoqaa's accent #5b6fd6).
 
 ### 3. Sekmeth (`gods-pacts.md`, CHOICES "Sekmeth depth 2: Jackpot")
 - [ ] ✅ Replace Pity (depth 2) with **Jackpot**: 1% Super Crit paying ×10 a normal crit, on top of the crit chance. Reroll stays at depth 1.

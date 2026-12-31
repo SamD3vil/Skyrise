@@ -26,9 +26,9 @@ export function complexityHtml(g) {
   return `<span class="meter" title="${g.complexity}">${[1, 2, 3].map((n) => `<i class="${n <= level ? 'on' : ''}"></i>`).join('')}</span> ${g.complexity}`;
 }
 
-/** Playstyle qualifiers as pills. @param {import('../data/gods.js').GodDef} g */
-export function playstyleHtml(g) {
-  return g.qualifiers.map((q) => `<span class="chip">${q}</span>`).join(' ');
+/** The god's role (Economy, Support or Utility) as a pill. Shared by the Gods tab and the offer cards. @param {import('../data/gods.js').GodDef} g */
+export function roleHtml(g) {
+  return `<span class="chip">${g.role}</span>`;
 }
 
 /** Favored resource with its icon. @param {import('../data/gods.js').GodDef} g */
@@ -41,7 +41,7 @@ export function takenUpgrades(s, godId) {
   return Object.entries(s.run.upgrades).filter(([uid]) => UPGRADES.find((u) => u.id === uid)?.god === godId);
 }
 
-/** General: description, playstyle, complexity rating (with a visual), and the upgrades taken this run. The portrait and name live beside the sub-tabs. @param {import('../data/gods.js').GodDef} g @param {import('../core/state.js').GameState} s */
+/** General: description, role, complexity rating (with a visual), and the upgrades taken this run. The portrait and name live beside the sub-tabs. @param {import('../data/gods.js').GodDef} g @param {import('../core/state.js').GameState} s */
 export function godGeneralHtml(g, s) {
   const depth = game.pactDepth(s, g.id);
   const taken = takenUpgrades(s, g.id);
@@ -54,7 +54,7 @@ export function godGeneralHtml(g, s) {
       <div class="facts">
         <div><span class="muted">Domain</span> ${godTitle(g)}</div>
         <div><span class="muted">Favored resource</span> ${favoredHtml(g)}</div>
-        <div><span class="muted">Playstyle</span> ${playstyleHtml(g)}</div>
+        <div><span class="muted">Role</span> ${roleHtml(g)}</div>
         <div><span class="muted">Complexity</span> ${complexityHtml(g)}</div>
         <div><span class="muted">This run</span> ${depth ? `Pact depth ${depth} of ${MAX_PACT_DEPTH}` : 'No pact'} · Devotion Rank ${game.devotionRank(s, g.id)} of ${MAX_DEVOTION_RANK}</div>
       </div></div>

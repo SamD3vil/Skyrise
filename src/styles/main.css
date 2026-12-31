@@ -199,6 +199,30 @@ button:active:not(:disabled) { transform: scale(0.95); }
 
 .overlay.open { animation: fadein 0.25s ease-out; }
 .overlay.open .overlay-inner { animation: slidein 0.3s ease-out; }
+/* Glimpse the Future: a faint blue wobble behind the cards (Aoqaa's accent), so the screen reads as seeing ahead.
+   Two layers with different periods (11 s glow, 6 s ripples) so they drift out of step. z-index -1 keeps both
+   above the dark backdrop but under the content. */
+/* The layers are backgrounds, so they only paint inside their own box. The box is made much larger than the
+   screen so the scaled rings never reach its edge (a smaller box cut them off in a hard line). */
+.overlay.glimpse::before, .overlay.glimpse::after { content: ''; position: absolute; inset: -100%; z-index: -1; pointer-events: none; }
+.overlay.glimpse::before {
+  background: radial-gradient(ellipse at 50% 50%, rgba(91, 111, 214, 0.22), rgba(91, 111, 214, 0.06) 45%, transparent 70%);
+  animation: glimpsewobble 11s ease-in-out infinite alternate;
+}
+/* faint rings that spread out from the centre and fade, like ripples on still water */
+.overlay.glimpse::after {
+  background: repeating-radial-gradient(circle at 50% 50%, transparent 0 40px, rgba(91, 111, 214, 0.12) 42px, transparent 46px);
+  animation: glimpseripple 6s linear infinite;
+}
+@keyframes glimpsewobble {
+  from { transform: translate(-1.5%, 1%) scale(1); opacity: 0.7; }
+  to { transform: translate(1.5%, -1%) scale(1.05); opacity: 1; }
+}
+@keyframes glimpseripple {
+  0% { transform: scale(0.5); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
 .cards .card { position: relative; animation: cardin 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) var(--d, 0s) backwards; }
 .cards .card:nth-child(2) { --d: 0.08s; }
 .cards .card:nth-child(3) { --d: 0.16s; }
@@ -220,6 +244,8 @@ button:active:not(:disabled) { transform: scale(0.95); }
 @keyframes pickring { to { transform: scale(calc(1.25 + var(--power, 2) * 0.1)); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .overlay.open, .overlay.open .overlay-inner, .cards .card, .card.picked, .card.picked::after { animation-duration: 0.01s; }
+  .overlay.glimpse::before, .overlay.glimpse::after { animation: none; }
+  .overlay.glimpse::after { display: none; }
 }
 
 /* ---- rare cards (Mythic, Godly, Cataclysmic): soft glow around the card + a small entrance shake ----
